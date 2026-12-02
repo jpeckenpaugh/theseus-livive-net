@@ -1,8 +1,31 @@
 /* tslint:disable */
 /* eslint-disable */
 export const memory: WebAssembly.Memory;
+export const __wbg_arena_free: (a: number, b: number) => void;
 export const __wbg_labsession_free: (a: number, b: number) => void;
 export const __wbg_session_free: (a: number, b: number) => void;
+export const arena_bumps: (a: number, b: number, c: number) => void;
+export const arena_cell_walls: (a: number, b: number, c: number, d: number) => void;
+export const arena_count: (a: number) => number;
+export const arena_exhausted_count: (a: number) => number;
+export const arena_from_preset: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => void;
+export const arena_heading: (a: number, b: number, c: number) => void;
+export const arena_last_fault: (a: number, b: number, c: number) => void;
+export const arena_looped_count: (a: number) => number;
+export const arena_memory: (a: number, b: number, c: number) => void;
+export const arena_moves: (a: number, b: number, c: number) => void;
+export const arena_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => void;
+export const arena_outcome: (a: number, b: number, c: number) => void;
+export const arena_points: (a: number, b: number, c: number) => void;
+export const arena_policy: (a: number, b: number, c: number) => void;
+export const arena_position: (a: number, b: number, c: number) => void;
+export const arena_run: (a: number, b: number) => number;
+export const arena_solved_count: (a: number) => number;
+export const arena_steps: (a: number, b: number, c: number) => void;
+export const arena_tick: (a: number) => number;
+export const arena_total_points: (a: number) => number;
+export const fault_mode_names: (a: number) => void;
+export const fault_names: (a: number) => void;
 export const lab_policy_label: (a: number, b: number, c: number) => void;
 export const lab_policy_names: (a: number) => void;
 export const labsession_actions: (a: number, b: number) => void;

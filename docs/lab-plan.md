@@ -1,14 +1,17 @@
 # The Lab: interactive behavioral policy (proposal)
 
-Status: **slice 1 implemented; browser destination implemented in slice 2.** The
-Rust crate `crates/theseus-lab` exists with a restricted `View`, the `Brain`
-trait, `LabSession`, deterministic summaries/action logs, and four presets
+Status: **slice 1 implemented; browser destination implemented in slice 2;
+fault/arena scaffold implemented in slice 3.** The Rust crate
+`crates/theseus-lab` exists with a restricted `View`, the `Brain` trait,
+`LabSession`, deterministic summaries/action logs, and four presets
 (`Historical`, `HistoricalCounterClockwise`, `RandomOpen`, `WallFollowerLeft`).
 It has tests and a `cargo run --example lab` table. Slice 2 adds the browser
 `#lab` destination ("The Workshop"), the `LabSession` WASM ABI, per-board
-Auto/Pause/Step/Restart controls, and the blueprint renderer. The arena, custom
-knobs, separate Lab record storage, multi-mouse, and variable-size mazes are
-still not built.
+Auto/Pause/Step/Restart controls, and the blueprint renderer. Slice 3 adds the
+fault primitives, lockstep `Arena`, outcomes, scoring, and the `#lab/pest`
+Pest Control screen. Custom knobs, separate Lab record storage, multi-mouse,
+variable-size mazes, temperament, and the predictor/betting layer are still not
+built.
 
 This document captures the design direction for a second, clearly separated mode
 that extends Theseus from a preserved artifact into an interactive policy
@@ -96,12 +99,26 @@ movement semantics. This is the SMB1/SMB2 seam expressed in the workspace.
 - `theseus-lab` is in workspace `default-members`, so bare `cargo test` covers
   it. `cargo run --example lab` prints a video1 preset table.
 
-Not built yet: custom knobs, separate Lab record storage, arena racing,
-multi-mouse, and variable-size grids. The browser destination now exists: the
-`#lab` route and sixth title item mount `web/lab.js` over the `LabSession` WASM
-ABI as a second cabinet (runbar + HUD, viewport board, console strip, inspector)
-with a policy cartridge bank, maze dial, and instrument meters. Lab runs use no
-storage at all in this slice, so historical records stay untouched.
+Not built yet: custom knobs, separate Lab record storage, multi-mouse, and
+variable-size grids. The browser destination now exists: the `#lab` route and
+sixth title item mount `web/lab.js` over the `LabSession` WASM ABI as a second
+cabinet (runbar + HUD, viewport board, console strip, inspector) with a policy
+cartridge bank, maze dial, and instrument meters. Lab runs use no storage at all
+in this slice, so historical records stay untouched.
+
+### Slice 3: fault/arena scaffold
+
+`theseus-lab` now has fault primitives (deterministic schedules, shared and
+independent modes, nine fault kinds) and a lockstep `Arena` with loop detection,
+outcomes (`solved / looped / exhausted`), and per-board points. The WASM `Arena`
+ABI exposes the race and the aggregate counters. The browser `#lab/pest` screen
+("Pest Control") presents four policy mini-boards, a fault loadout with
+OFF/5%/10%/20% intensity chips, Clean/Shared/Independent mode, Start/Pause, Step,
+Reset, Speed, and a maze dial. Everything that affects the run comes from Rust.
+
+Still deferred: temperament knobs, the corpus generator, the predictor/odds
+model, and any betting or prediction UI. Pest Control has no fake oracle and no
+storage.
 
 ## Policy model: base strategy × control knobs
 
@@ -217,12 +234,22 @@ doors as gates. Most ambitious piece — ship after arena and multi-mouse are so
    Auto/Pause/Step/Restart exist with the four current presets. The remaining
    six presets, custom knobs, URL sharing, and replay are still open.
 2. Custom knob panel (composable policy) + URL sharing + replay.
-3. Arena: N boards, lockstep race, "Shannon's ghost" comparison view.
+3. ~~Arena: N boards, lockstep race, fault schedules, outcomes, and counters.~~
+   **Done in slice 3:** `theseus-lab` faults + `Arena`, the `Arena` WASM ABI,
+   and the compressed `#lab/pest` Pest Control screen (not a full tournament
+   surface). Temperament, multi-mouse, and the predictor/betting layer remain
+   deferred.
 4. Multi-mouse world with explicit collision/goal rules.
 5. Variable-size grids, then portal-linked boards.
 
 Each step stays deterministic and testable, and the original experiment is only
 ever compared against — never edited.
+
+## Related directions
+
+- [`faults-and-oracle.md`](faults-and-oracle.md) — the stress-lab extension:
+  mechanical/magnetic/EM/instability faults, policy temperament, and the
+  predictor/odds layer that turn the arena into a competitive experiment.
 
 ## Open questions
 

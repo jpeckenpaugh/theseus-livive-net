@@ -12,8 +12,9 @@ lib.rs                         no_std deterministic Theseus state machine
 ```
 
 The Rust core owns the rules. `web/app.js` renders state and forwards user
-actions; `web/library.js` renders archive content. Neither should reimplement
-explore/goal behavior.
+actions; `web/library.js` renders archive content; `web/lab.js` advances a single
+`LabSession`; `web/pest.js` advances a lockstep fault `Arena`. None of them should
+reimplement explore/goal behavior, fault scheduling, outcomes, or scoring.
 
 `crates/theseus-lab` is a separate crate for extension policies. It depends only
 on `theseus-sm` and does not change the core or the WASM ABI. Its historical
@@ -90,8 +91,34 @@ The crate is in `default-members`, so bare `cargo test` covers it.
 
 The renderer may read the maze through `cell_walls`; the policy itself still
 only sees the Lab's restricted `View`. The browser Workshop is single-mouse on
-the frozen 5×5 machine in this slice. Arena racing, multi-mouse, and
-variable-size grids remain later slices.
+the frozen 5×5 machine in this slice. Variable-size grids remain a later slice.
+
+### Arena WASM ABI
+
+`crates/theseus-wasm` also exposes `Arena`, a lockstep race of policies on one
+maze under one fault schedule:
+
+- `new Arena(ascii, start, goal, seed, mode, policiesCsv, faultsCsv)` and
+  `Arena.from_preset(preset, start, goal, seed, mode, policiesCsv, faultsCsv)`;
+  presets are `getty`, `trace`, `video1`, `video2`, and `video2a`.
+- `mode` is `clean`, `shared`, or `independent`.
+- `policiesCsv` is a comma-separated subset of `lab_policy_names()`; an empty
+  list means all four presets.
+- `faultsCsv` is e.g. `sensor-glitch:10,faulty-thruster:10`; an omitted
+  intensity or `:0` is off. `fault_names()` and `fault_mode_names()` return the
+  canonical id lists.
+- `tick() -> boolean` advances every still-running board once and returns
+  whether any board is still running; `run(max) -> number` advances a batch;
+  `count()` is the board count.
+- Per board: `policy(i)`, `position(i)`, `heading(i)`, `memory(i) ->
+  Uint8Array(25)`, `cell_walls(i, cell) -> u8` (bit 0 = N … bit 3 = W),
+  `steps(i)`, `moves(i)`, `bumps(i)`, `points(i)`, `outcome(i) -> u8`
+  (0 running, 1 solved, 2 looped, 3 exhausted), and `last_fault(i)`.
+- Aggregate: `solved_count()`, `looped_count()`, `exhausted_count()`, and
+  `total_points()`.
+
+The fault schedule, per-board realization, loop detection, outcome taxonomy, and
+points formula live in `crates/theseus-lab`. The browser never computes them.
 
 ## Browser shell
 
@@ -120,7 +147,7 @@ Important functions:
 Screens are declared with `data-screen`:
 
 `boot`, `title`, `watch-setup`, `play-setup`, `run`, `results`, `library`,
-`lab`, `settings`, `about`. Pause is an overlay inside the run screen.
+`lab`, `pest`, `settings`, `about`. Pause is an overlay inside the run screen.
 
 ## Library controller
 
@@ -177,6 +204,38 @@ Routes:
 #lab/<policy>
 ```
 
+## Pest Control controller
+
+`web/pest.js` exports `createPestController()`, mounted lazily by `web/app.js`
+when the shell enters `#lab/pest` from the Workshop's **PEST CONTROL** entry
+button. It returns
+`{ element, show(), hide(), back(), suspend(), setReducedMotion(flag), destroy() }`.
+
+- Owns one WASM `Arena`, recreated on Reset, maze change, fault change, or mode
+  change. The four policy boards advance in lockstep through `Arena.tick()`.
+- Auto advances on a `setTimeout` loop controlled by the Speed slider; Pause and
+  Step clear the timer, and Step advances exactly one `tick()`. The loop stops
+  when `tick()` returns false or every outcome is finished.
+- Renders four mini-boards from per-index getters: faint 5×5 blueprint grid,
+  walls, goal crosshair, mouse triangle with heading, and optional faint memory
+  arrows. It does not call `drawMaze()`.
+- The inspector owns the fault mode (Clean/Shared/Independent), the nine-fault
+  loadout with OFF/5%/10%/20% chips, the armed/difficulty summary, the aggregate
+  solved/looped/exhausted counters, and the last-fault readout.
+- `suspend()`/`hide()` stop the timer; the arena is kept so returning resumes
+  from the same state. `destroy()` releases it. `setReducedMotion(true)`
+  disables auto-run and leaves Step available.
+- No predictor, odds, betting, or storage exists in this slice. There is no
+  native `<select>` on the surface.
+
+Route:
+
+```text
+#lab/pest
+```
+
+Back/Escape returns to the Workshop (`#lab`), not the title screen.
+
 ## Generated content
 
 | Asset | Source | Build |
@@ -192,7 +251,7 @@ The generated files are committed so GitHub Pages can publish `web/` directly.
 ## Versioning
 
 `web/index.html` and `web/app.js` use a shared asset query string such as
-`?v=2026-12-02.16`. Bump it whenever CSS/JS changes so browsers do not serve stale
+`?v=2026-12-02.19`. Bump it whenever CSS/JS changes so browsers do not serve stale
 shell files. Data JSON requests are fetched with `cache: "no-cache"`; voice and
 image filenames are content-specific.
 
@@ -202,6 +261,6 @@ image filenames are content-specific.
 - Lab crate tests (included in `cargo test` via default members):
   `cargo test -p theseus-lab`
 - Examples: `cargo run --example demo|compare|sweep|lab`
-- Static checks: `node --check`, `python3 -m py_compile`,
-  `python3 -m json.tool`
+- Static checks: `node --check` (including `web/pest.js`),
+  `python3 -m py_compile`, `python3 -m json.tool`
 - Browser verification: `docs/verification.md`

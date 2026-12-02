@@ -1,9 +1,10 @@
 import init, { Session, preset_names } from "./pkg/theseus_wasm.js";
-import { Sound } from "./audio.js?v=2026-12-02.18";
-import { Records } from "./records.js?v=2026-12-02.18";
-import { installMenuNav, focusFirst } from "./input.js?v=2026-12-02.18";
-import { mountLibrary } from "./library.js?v=2026-12-02.18";
-import { createLabController } from "./lab.js?v=2026-12-02.18";
+import { Sound } from "./audio.js?v=2026-12-02.19";
+import { Records } from "./records.js?v=2026-12-02.19";
+import { installMenuNav, focusFirst } from "./input.js?v=2026-12-02.19";
+import { mountLibrary } from "./library.js?v=2026-12-02.19";
+import { createLabController } from "./lab.js?v=2026-12-02.19";
+import { createPestController } from "./pest.js?v=2026-12-02.19";
 
 const N = 5;
 const MARGIN = 45;
@@ -185,6 +186,7 @@ let wasmReady = false;
 let mazeIds = [];
 let libraryController = null;
 let labController = null;
+let pestController = null;
 let runStats = freshStats();
 
 function freshStats() {
@@ -228,6 +230,9 @@ function showScreen(name) {
   if (state.screen === "lab" && name !== "lab") {
     labController?.suspend?.();
   }
+  if (state.screen === "pest" && name !== "pest") {
+    pestController?.suspend?.();
+  }
 
   state.screen = name;
   for (const [key, section] of Object.entries(screens)) {
@@ -258,10 +263,16 @@ function showScreen(name) {
     mountLibraryScreen();
   }
   if (name === "lab") {
-    if (!isLabHash()) {
+    if (!isLabHash() || isPestHash()) {
       history.replaceState(null, "", "#lab");
     }
     mountLabScreen();
+  }
+  if (name === "pest") {
+    if (!isPestHash()) {
+      history.replaceState(null, "", "#lab/pest");
+    }
+    mountPestScreen();
   }
 
   if (name !== "run" && name !== "boot") {
@@ -309,6 +320,13 @@ function goBack() {
     labController?.hide?.();
     history.replaceState(null, "", location.pathname + location.search);
     showScreen("title");
+    return;
+  }
+  if (screen === "pest") {
+    sfx("click");
+    pestController?.hide?.();
+    history.replaceState(null, "", "#lab");
+    showScreen("lab");
     return;
   }
   if (screen === "library" || screen === "settings" || screen === "results" || screen === "about") {
@@ -405,15 +423,22 @@ function labPolicyFromHash() {
   if (!location.hash.startsWith("#lab/")) return null;
   const raw = location.hash.slice("#lab/".length).split("/")[0];
   if (!raw) return null;
+  let name;
   try {
-    return decodeURIComponent(raw);
+    name = decodeURIComponent(raw);
   } catch {
-    return raw;
+    name = raw;
   }
+  // `#lab/pest` is the Pest Control arena, not a policy cartridge.
+  return name === "pest" ? null : name;
 }
 
 function isLabHash() {
   return location.hash === "#lab" || location.hash.startsWith("#lab/");
+}
+
+function isPestHash() {
+  return location.hash === "#lab/pest" || location.hash.startsWith("#lab/pest/");
 }
 
 function mountLabScreen() {
@@ -429,6 +454,24 @@ function mountLabScreen() {
     console.error("[Theseus workshop]", error);
   }
 }
+
+function mountPestScreen() {
+  try {
+    if (!pestController) {
+      pestController = createPestController();
+    }
+    pestController.setReducedMotion(settings.reducedMotion);
+    pestController.show();
+  } catch (error) {
+    console.error("[Theseus pest]", error);
+  }
+}
+
+document.querySelector("#open-pest")?.addEventListener("click", () => {
+  ensureAudio();
+  sfx("select");
+  showScreen("pest");
+});
 
 /* ── maze cards / setup ──────────────────────────────────── */
 
@@ -2563,6 +2606,7 @@ settingReduced.addEventListener("change", () => {
   persistSettings();
   applyChrome();
   labController?.setReducedMotion?.(settings.reducedMotion);
+  pestController?.setReducedMotion?.(settings.reducedMotion);
   if (state.screen === "title") startAttract();
   sfx("click");
 });
@@ -2669,6 +2713,7 @@ async function bootSequence() {
 
   if (!wasmOk && !settings.reducedMotion) await wait(1100);
   if (location.hash.startsWith("#library/")) showScreen("library");
+  else if (isPestHash()) showScreen("pest");
   else if (isLabHash()) showScreen("lab");
   else showScreen("title");
 }
@@ -2725,6 +2770,14 @@ function afterWasmReady() {
 window.addEventListener("hashchange", () => {
   if (location.hash.startsWith("#library/") && state.screen !== "library") {
     showScreen("library");
+    return;
+  }
+  if (isPestHash()) {
+    if (state.screen === "pest") {
+      pestController?.show?.();
+    } else {
+      showScreen("pest");
+    }
     return;
   }
   if (isLabHash()) {

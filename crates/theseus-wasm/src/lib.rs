@@ -4,7 +4,10 @@
 //! scalar getters for the renderer, and returns observations/masks as `Vec<f32>`.
 //! The rules live in the `no_std` core.
 
-use theseus_lab::{LabSession as Lab, PolicyKind};
+use theseus_lab::{
+    parse_faults_csv, Arena as LabArena, ArenaConfig, FaultKind, FaultMode, FaultSpec,
+    LabSession as Lab, PolicyKind,
+};
 use theseus_sm::{
     Action, Cell, Direction, Maze, Mode, RandomPolicy, Status, StepResult, Theseus, N_ACTIONS,
     N_OBS,
@@ -555,4 +558,225 @@ pub fn lab_policy_label(name: &str) -> String {
 #[wasm_bindgen]
 pub fn preset_names() -> String {
     Session::preset_names()
+}
+
+// ---------------------------------------------------------------------------
+// Pest Control arena
+// ---------------------------------------------------------------------------
+
+/// Parse a comma-separated policy list. An empty list means all four presets.
+fn policies_from_csv(text: &str) -> Result<Vec<PolicyKind>, JsValue> {
+    let mut policies = Vec::new();
+    for entry in text.split(',') {
+        let entry = entry.trim();
+        if entry.is_empty() {
+            continue;
+        }
+        policies.push(policy_from_name(entry)?);
+    }
+    if policies.is_empty() {
+        policies.extend_from_slice(&PolicyKind::ALL);
+    }
+    Ok(policies)
+}
+
+fn mode_from_name(name: &str) -> Result<FaultMode, JsValue> {
+    FaultMode::from_id(name).ok_or_else(|| {
+        JsValue::from_str(&format!(
+            "unknown fault mode '{name}' (expected clean, shared, or independent)"
+        ))
+    })
+}
+
+fn arena_board(arena: &LabArena, index: usize) -> Result<&theseus_lab::ArenaBoard, JsValue> {
+    arena
+        .board(index)
+        .ok_or_else(|| JsValue::from_str("board index out of range"))
+}
+
+/// A lockstep race of policies on one maze under one fault schedule.
+///
+/// `faultsCsv` is `"sensor-glitch:10,faulty-thruster:10"`; an omitted intensity
+/// or `:0` is off. `policiesCsv` is comma-separated names from
+/// [`lab_policy_names`]; an empty list means all four presets.
+#[wasm_bindgen]
+pub struct Arena {
+    inner: LabArena,
+}
+
+#[wasm_bindgen]
+impl Arena {
+    /// Build an arena from the 11-line ASCII maze format.
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        ascii: &str,
+        start: u8,
+        goal: u8,
+        seed: u32,
+        mode: &str,
+        policies_csv: &str,
+        faults_csv: &str,
+    ) -> Result<Arena, JsValue> {
+        let maze =
+            Maze::from_ascii(ascii).map_err(|error| JsValue::from_str(&error.to_string()))?;
+        let start = cell_from(start)?;
+        let goal = cell_from(goal)?;
+        let mode = mode_from_name(mode)?;
+        let policies = policies_from_csv(policies_csv)?;
+        let faults: Vec<FaultSpec> =
+            parse_faults_csv(faults_csv).map_err(|error| JsValue::from_str(&error))?;
+
+        Ok(Arena {
+            inner: LabArena::new(ArenaConfig {
+                maze,
+                start,
+                goal,
+                seed: seed as u64,
+                mode,
+                faults,
+                policies,
+                step_budget: theseus_lab::ARENA_STEP_BUDGET,
+            }),
+        })
+    }
+
+    /// Build an arena from one of the five historical layouts.
+    pub fn from_preset(
+        preset: &str,
+        start: u8,
+        goal: u8,
+        seed: u32,
+        mode: &str,
+        policies_csv: &str,
+        faults_csv: &str,
+    ) -> Result<Arena, JsValue> {
+        let text = PRESETS
+            .iter()
+            .find(|(name, _)| *name == preset)
+            .map(|(_, text)| *text)
+            .ok_or_else(|| JsValue::from_str("unknown preset"))?;
+        Arena::new(text, start, goal, seed, mode, policies_csv, faults_csv)
+    }
+
+    /// Advance every still-running board exactly once. Returns whether any
+    /// board is still running.
+    pub fn tick(&mut self) -> bool {
+        self.inner.tick_all()
+    }
+
+    /// Tick up to `max_ticks` times. Returns the number of ticks advanced.
+    pub fn run(&mut self, max_ticks: u32) -> u32 {
+        self.inner.run(max_ticks)
+    }
+
+    /// Number of boards.
+    pub fn count(&self) -> usize {
+        self.inner.count()
+    }
+
+    /// Policy name for one board.
+    pub fn policy(&self, index: usize) -> Result<String, JsValue> {
+        Ok(arena_board(&self.inner, index)?
+            .policy()
+            .name()
+            .to_string())
+    }
+
+    /// Current cell index in 0..25.
+    pub fn position(&self, index: usize) -> Result<u8, JsValue> {
+        Ok(arena_board(&self.inner, index)?.position().index() as u8)
+    }
+
+    /// Heading as 0=N, 1=E, 2=S, 3=W.
+    pub fn heading(&self, index: usize) -> Result<u8, JsValue> {
+        Ok(arena_board(&self.inner, index)?.heading() as u8)
+    }
+
+    /// All 25 remembered last-exit directions.
+    pub fn memory(&self, index: usize) -> Result<Vec<u8>, JsValue> {
+        Ok(arena_board(&self.inner, index)?
+            .memory()
+            .iter()
+            .map(|direction| *direction as u8)
+            .collect())
+    }
+
+    /// Walls around one cell, bit 0=N, 1=E, 2=S, 3=W.
+    pub fn cell_walls(&self, index: usize, cell: u8) -> Result<u8, JsValue> {
+        let cell = cell_from(cell)?;
+        Ok(arena_board(&self.inner, index)?.cell_walls(cell))
+    }
+
+    /// Decisions made, including consumed fault ticks.
+    pub fn steps(&self, index: usize) -> Result<u32, JsValue> {
+        Ok(arena_board(&self.inner, index)?.steps())
+    }
+
+    /// Successful cell entries, including fault-driven extra moves.
+    pub fn moves(&self, index: usize) -> Result<u32, JsValue> {
+        Ok(arena_board(&self.inner, index)?.moves())
+    }
+
+    /// Wall contacts, including spurious instability bumps.
+    pub fn bumps(&self, index: usize) -> Result<u32, JsValue> {
+        Ok(arena_board(&self.inner, index)?.bumps())
+    }
+
+    /// Score under the documented formula.
+    pub fn points(&self, index: usize) -> Result<i32, JsValue> {
+        Ok(arena_board(&self.inner, index)?.points())
+    }
+
+    /// 0 = running, 1 = solved, 2 = looped, 3 = exhausted.
+    pub fn outcome(&self, index: usize) -> Result<u8, JsValue> {
+        Ok(arena_board(&self.inner, index)?.outcome().code())
+    }
+
+    /// Last fault that fired on this board, or an empty string if none.
+    pub fn last_fault(&self, index: usize) -> Result<String, JsValue> {
+        Ok(arena_board(&self.inner, index)?
+            .last_fault()
+            .map(|kind| kind.id().to_string())
+            .unwrap_or_default())
+    }
+
+    /// Count of solved boards.
+    pub fn solved_count(&self) -> usize {
+        self.inner.solved_count()
+    }
+
+    /// Count of looped boards.
+    pub fn looped_count(&self) -> usize {
+        self.inner.looped_count()
+    }
+
+    /// Count of exhausted boards.
+    pub fn exhausted_count(&self) -> usize {
+        self.inner.exhausted_count()
+    }
+
+    /// Sum of every board's points.
+    pub fn total_points(&self) -> i32 {
+        self.inner.total_points()
+    }
+}
+
+/// Comma-separated fault ids, in canonical order.
+#[wasm_bindgen]
+pub fn fault_names() -> String {
+    FaultKind::ALL
+        .iter()
+        .map(|kind| kind.id())
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+/// Comma-separated fault mode ids.
+#[wasm_bindgen]
+pub fn fault_mode_names() -> String {
+    FaultMode::ALL
+        .iter()
+        .map(|mode| mode.id())
+        .collect::<Vec<_>>()
+        .join(",")
 }

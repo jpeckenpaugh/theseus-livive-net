@@ -2,6 +2,99 @@
 /* eslint-disable */
 
 /**
+ * A lockstep race of policies on one maze under one fault schedule.
+ *
+ * `faultsCsv` is `"sensor-glitch:10,faulty-thruster:10"`; an omitted intensity
+ * or `:0` is off. `policiesCsv` is comma-separated names from
+ * [`lab_policy_names`]; an empty list means all four presets.
+ */
+export class Arena {
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * Wall contacts, including spurious instability bumps.
+     */
+    bumps(index: number): number;
+    /**
+     * Walls around one cell, bit 0=N, 1=E, 2=S, 3=W.
+     */
+    cell_walls(index: number, cell: number): number;
+    /**
+     * Number of boards.
+     */
+    count(): number;
+    /**
+     * Count of exhausted boards.
+     */
+    exhausted_count(): number;
+    /**
+     * Build an arena from one of the five historical layouts.
+     */
+    static from_preset(preset: string, start: number, goal: number, seed: number, mode: string, policies_csv: string, faults_csv: string): Arena;
+    /**
+     * Heading as 0=N, 1=E, 2=S, 3=W.
+     */
+    heading(index: number): number;
+    /**
+     * Last fault that fired on this board, or an empty string if none.
+     */
+    last_fault(index: number): string;
+    /**
+     * Count of looped boards.
+     */
+    looped_count(): number;
+    /**
+     * All 25 remembered last-exit directions.
+     */
+    memory(index: number): Uint8Array;
+    /**
+     * Successful cell entries, including fault-driven extra moves.
+     */
+    moves(index: number): number;
+    /**
+     * Build an arena from the 11-line ASCII maze format.
+     */
+    constructor(ascii: string, start: number, goal: number, seed: number, mode: string, policies_csv: string, faults_csv: string);
+    /**
+     * 0 = running, 1 = solved, 2 = looped, 3 = exhausted.
+     */
+    outcome(index: number): number;
+    /**
+     * Score under the documented formula.
+     */
+    points(index: number): number;
+    /**
+     * Policy name for one board.
+     */
+    policy(index: number): string;
+    /**
+     * Current cell index in 0..25.
+     */
+    position(index: number): number;
+    /**
+     * Tick up to `max_ticks` times. Returns the number of ticks advanced.
+     */
+    run(max_ticks: number): number;
+    /**
+     * Count of solved boards.
+     */
+    solved_count(): number;
+    /**
+     * Decisions made, including consumed fault ticks.
+     */
+    steps(index: number): number;
+    /**
+     * Advance every still-running board exactly once. Returns whether any
+     * board is still running.
+     */
+    tick(): boolean;
+    /**
+     * Sum of every board's points.
+     */
+    total_points(): number;
+}
+
+/**
  * One Lab run: a Theseus machine driven by a restricted-perception policy.
  *
  * This is an ABI adapter over [`theseus_lab::LabSession`]. It keeps its own
@@ -259,6 +352,16 @@ export class Session {
 }
 
 /**
+ * Comma-separated fault mode ids.
+ */
+export function fault_mode_names(): string;
+
+/**
+ * Comma-separated fault ids, in canonical order.
+ */
+export function fault_names(): string;
+
+/**
  * Human-facing label for a Lab policy name. Unknown names are returned as-is.
  */
 export function lab_policy_label(name: string): string;
@@ -277,8 +380,31 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly __wbg_arena_free: (a: number, b: number) => void;
     readonly __wbg_labsession_free: (a: number, b: number) => void;
     readonly __wbg_session_free: (a: number, b: number) => void;
+    readonly arena_bumps: (a: number, b: number, c: number) => void;
+    readonly arena_cell_walls: (a: number, b: number, c: number, d: number) => void;
+    readonly arena_count: (a: number) => number;
+    readonly arena_exhausted_count: (a: number) => number;
+    readonly arena_from_preset: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => void;
+    readonly arena_heading: (a: number, b: number, c: number) => void;
+    readonly arena_last_fault: (a: number, b: number, c: number) => void;
+    readonly arena_looped_count: (a: number) => number;
+    readonly arena_memory: (a: number, b: number, c: number) => void;
+    readonly arena_moves: (a: number, b: number, c: number) => void;
+    readonly arena_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => void;
+    readonly arena_outcome: (a: number, b: number, c: number) => void;
+    readonly arena_points: (a: number, b: number, c: number) => void;
+    readonly arena_policy: (a: number, b: number, c: number) => void;
+    readonly arena_position: (a: number, b: number, c: number) => void;
+    readonly arena_run: (a: number, b: number) => number;
+    readonly arena_solved_count: (a: number) => number;
+    readonly arena_steps: (a: number, b: number, c: number) => void;
+    readonly arena_tick: (a: number) => number;
+    readonly arena_total_points: (a: number) => number;
+    readonly fault_mode_names: (a: number) => void;
+    readonly fault_names: (a: number) => void;
     readonly lab_policy_label: (a: number, b: number, c: number) => void;
     readonly lab_policy_names: (a: number) => void;
     readonly labsession_actions: (a: number, b: number) => void;

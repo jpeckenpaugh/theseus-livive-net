@@ -33,6 +33,18 @@
 //! replay handle. (`Theseus::state_key` is a core concern and is intentionally
 //! not reused as the Lab's replay key.)
 
+mod arena;
+mod faults;
+
+pub use arena::{
+    Arena, ArenaBoard, ArenaConfig, ArenaOutcome, LoopDetector, ARENA_STEP_BUDGET, STAGNATION_LIMIT,
+};
+pub use faults::{
+    parse_faults_csv, FaultEvent, FaultKind, FaultMode, FaultSchedule, FaultSpec,
+};
+
+use faults::{direction_from_hash, effect_hash, mix64};
+
 use theseus_sm::{
     Action, Cell, Direction, Maze, MazeParseError, Mode, Status, StepResult, Theseus,
     TurnDirection, N_CELLS,
@@ -40,6 +52,14 @@ use theseus_sm::{
 
 /// Seed used by [`LabSession::new`] and [`LabSession::from_ascii`].
 pub const LAB_DEFAULT_SEED: u64 = 0x5EED_1AB5;
+
+// Effect salts keep each fault's derived choices independent.
+const SALT_MEMORY_CELL: u64 = 0x1D8E_4E27_C47D_124F;
+const SALT_MEMORY_DIR: u64 = 0x2C1B_3E5A_7F90_6D11;
+const SALT_MAGNET: u64 = 0x6A09_E667_F3BC_C908;
+const SALT_BENT: u64 = 0x3C6E_F372_FE94_F82B;
+const SALT_INSTABILITY: u64 = 0xA54F_F53A_5F1D_36F1;
+const SALT_WIND: u64 = 0x510E_527F_ADE6_82D1;
 
 /// Coarse phase visible to a policy.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -140,6 +160,13 @@ pub trait Brain {
     /// so the brain can see its updated position, current-cell walls, and relay
     /// memory.
     fn observe(&mut self, view: &View, outcome: Outcome);
+
+    /// Deterministic state beyond the machine, mixed into the arena's cycle
+    /// signature. Stateless brains keep the default. A seeded brain must
+    /// include its generator so a repeated machine state is a genuine cycle.
+    fn signature(&self) -> u128 {
+        0
+    }
 }
 
 /// The presets available in the Lab.
@@ -239,6 +266,10 @@ impl Brain for RandomOpenBrain {
     }
 
     fn observe(&mut self, _view: &View, _outcome: Outcome) {}
+
+    fn signature(&self) -> u128 {
+        self.rng.state as u128
+    }
 }
 
 /// Classic left-hand-rule wall follower. Stateless: it reads only the heading
@@ -323,6 +354,8 @@ pub struct LabSession {
     seed: u64,
     visited: [bool; N_CELLS],
     summary: LabSummary,
+    fault_log: Vec<FaultEvent>,
+    last_view: Option<View>,
 }
 
 impl LabSession {
@@ -392,6 +425,8 @@ impl LabSession {
                 unique_cells_visited: 1,
                 ..LabSummary::default()
             },
+            fault_log: Vec::new(),
+            last_view: None,
         }
     }
 
@@ -446,6 +481,50 @@ impl LabSession {
         &self.summary.actions
     }
 
+    /// Wall bitmask for one cell: bit 0=N, 1=E, 2=S, 3=W.
+    pub fn cell_walls(&self, cell: Cell) -> u8 {
+        let mut walls = 0u8;
+        for (bit, direction) in Direction::ALL.iter().enumerate() {
+            if self.machine.maze().has_wall(cell, *direction) {
+                walls |= 1 << bit;
+            }
+        }
+        walls
+    }
+
+    /// Packed core signature, used by the arena's clean-run cycle detector.
+    pub fn state_key(&self) -> u128 {
+        self.machine.state_key()
+    }
+
+    /// Cycle signature: the core `state_key` plus the policy's own deterministic
+    /// state (a seeded brain's generator) and the goal-mode counter.
+    ///
+    /// `Theseus::state_key` alone is not a complete signature for the Lab,
+    /// because a RandomOpen brain carries an RNG that the core cannot see and
+    /// the core omits `goal_moves`. A repeat of this value therefore implies a
+    /// true repeat of the whole decision system.
+    pub fn loop_signature(&self) -> u128 {
+        let policy = match &self.driver {
+            Driver::Historical => 0,
+            Driver::Brain(brain) => brain.signature(),
+        };
+        let key = self.machine.state_key();
+        let extra = policy ^ (self.machine.goal_moves() as u128);
+        let lo = mix64(key as u64 ^ mix64(extra as u64));
+        let hi = mix64(
+            (key >> 64) as u64
+                ^ (extra >> 64) as u64
+                ^ 0xA54F_F53A_5F1D_36F1,
+        );
+        ((hi as u128) << 64) | lo as u128
+    }
+
+    /// The readable `(tick, kind)` fault log for this board.
+    pub fn fault_log(&self) -> &[FaultEvent] {
+        &self.fault_log
+    }
+
     /// Advance one decision, or return `None` once the goal has been reached.
     ///
     /// Historical presets call [`Theseus::autopilot_step`] directly and translate
@@ -474,6 +553,176 @@ impl LabSession {
 
         let outcome = classify(result);
         self.record(result, action);
+        self.last_view = Some(View::from_machine(&self.machine));
+
+        Some(LabTick {
+            result,
+            action,
+            outcome,
+        })
+    }
+
+    /// Advance one decision under a faulted tick.
+    ///
+    /// `events` is the schedule's output for this board at `tick`. `run_seed`
+    /// and `board` derive the deterministic effect choices. See the
+    /// [fault module](crate::faults) for the settled semantics and the
+    /// Historical perception approximation.
+    pub fn tick_faulted(
+        &mut self,
+        tick: u32,
+        events: &[FaultKind],
+        run_seed: u64,
+        board: u32,
+    ) -> Option<LabTick> {
+        if self.machine.status() == Status::Solved {
+            return None;
+        }
+
+        let mut has = [false; 9];
+        for kind in events {
+            has[kind.index()] = true;
+            if *kind != FaultKind::SolarFlare {
+                self.fault_log.push(FaultEvent {
+                    tick,
+                    kind: *kind,
+                });
+            }
+        }
+
+        let is_historical = matches!(self.driver, Driver::Historical);
+        let sensor = has[FaultKind::SensorGlitch.index()];
+        let bent = has[FaultKind::BentWhisker.index()];
+        let gear = has[FaultKind::GearFault.index()];
+        let wind = has[FaultKind::WindShear.index()];
+
+        // Magnet chooses per event: grip loss drops the command, uncommanded
+        // fire adds a move after it.
+        let magnet_hits = has[FaultKind::MagnetFault.index()];
+        let magnet_hash = effect_hash(run_seed, board, tick, SALT_MAGNET);
+        let magnet_extra = magnet_hits && (magnet_hash & 1 == 1);
+        let magnet_drop = magnet_hits && !magnet_extra;
+
+        let mut drop = has[FaultKind::FaultyThruster.index()] || magnet_drop;
+        let mut spurious_bump = false;
+        if has[FaultKind::Instability.index()] {
+            let instability_hash = effect_hash(run_seed, board, tick, SALT_INSTABILITY);
+            if instability_hash & 1 == 0 {
+                drop = true;
+            } else {
+                spurious_bump = true;
+            }
+        }
+
+        // Historical presets have no View to lie to. Sensor glitch becomes a
+        // lost beat; bent whisker does nothing.
+        if is_historical && sensor {
+            drop = true;
+        }
+
+        // Memory corruption is a real relay write before the decision.
+        if has[FaultKind::MemoryCorruption.index()] {
+            let cell_hash = effect_hash(run_seed, board, tick, SALT_MEMORY_CELL);
+            let dir_hash = effect_hash(run_seed, board, tick, SALT_MEMORY_DIR);
+            if let Some(cell) = Cell::from_index((cell_hash % N_CELLS as u64) as u8) {
+                self.machine.set_memory(cell, direction_from_hash(dir_hash));
+            }
+        }
+
+        if drop || spurious_bump {
+            let from = self.machine.position();
+            let direction = self.machine.heading();
+            if spurious_bump {
+                // Mimic the core's wall-contact response: rotate the current
+                // cell's relay one step, without moving the mouse.
+                let rotated = self
+                    .machine
+                    .memory_at(from)
+                    .turn(self.machine.turn_direction());
+                self.machine.set_memory(from, rotated);
+            }
+            let result = StepResult {
+                valid: true,
+                moved: false,
+                bumped: spurious_bump,
+                reached_goal: false,
+                timed_out: false,
+                from,
+                to: from,
+                direction,
+                mode: self.machine.mode(),
+                status: self.machine.status(),
+            };
+            let outcome = classify(result);
+            self.record(result, direction);
+            self.last_view = Some(View::from_machine(&self.machine));
+            return Some(LabTick {
+                result,
+                action: direction,
+                outcome,
+            });
+        }
+
+        let current = View::from_machine(&self.machine);
+        let (action, result) = if is_historical {
+            let result = self.machine.autopilot_step()?;
+            (result.direction, result)
+        } else {
+            // Perception faults live only on the restricted View path.
+            let mut decision_view = if sensor {
+                self.last_view.unwrap_or(current)
+            } else {
+                current
+            };
+            if bent {
+                let hash = effect_hash(run_seed, board, tick, SALT_BENT);
+                let bit = (hash % 4) as usize;
+                decision_view.open[bit] = !decision_view.open[bit];
+            }
+
+            let direction = match &mut self.driver {
+                Driver::Brain(brain) => brain.next(&decision_view),
+                Driver::Historical => unreachable!("historical handled above"),
+            };
+            let result = self.machine.apply(Action::Move(direction));
+            if let Driver::Brain(brain) = &mut self.driver {
+                let outcome = classify(result);
+                let after = View::from_machine(&self.machine);
+                brain.observe(&after, outcome);
+            }
+            (direction, result)
+        };
+
+        // Action-stream faults are extra `apply` calls after the commanded
+        // action. Gear slips clockwise; magnet fire and wind shear use their
+        // own deterministic directions.
+        if gear || magnet_extra || wind {
+            if gear {
+                let direction = result.direction.turn(TurnDirection::Clockwise);
+                let extra = self.machine.apply(Action::Move(direction));
+                self.record_extra(extra);
+            }
+            if magnet_extra {
+                let hash = effect_hash(run_seed, board, tick, SALT_MAGNET);
+                let direction = direction_from_hash(hash >> 8);
+                let extra = self.machine.apply(Action::Move(direction));
+                self.record_extra(extra);
+            }
+            if wind {
+                let hash = mix64(
+                    run_seed
+                        ^ (tick as u64).wrapping_mul(0xD6E8_FEB8_6659_FD93)
+                        ^ SALT_WIND,
+                );
+                let direction = direction_from_hash(hash);
+                let extra = self.machine.apply(Action::Move(direction));
+                self.record_extra(extra);
+            }
+        }
+
+        let outcome = classify(result);
+        self.record(result, action);
+        self.last_view = Some(View::from_machine(&self.machine));
 
         Some(LabTick {
             result,
@@ -511,7 +760,31 @@ impl LabSession {
             self.summary.solved = true;
         }
 
-        self.visited[result.to.index()] = true;
+        self.recompute_unique(result.to);
+    }
+
+    /// Record a fault-driven extra move. It updates physical counters and
+    /// unique cells but does not consume a decision tick and is not appended to
+    /// the action log.
+    fn record_extra(&mut self, result: StepResult) {
+        if !result.valid {
+            return;
+        }
+        if result.moved {
+            self.summary.moves += 1;
+            self.summary.path_len += 1;
+        }
+        if result.bumped {
+            self.summary.bumps += 1;
+        }
+        if result.reached_goal {
+            self.summary.solved = true;
+        }
+        self.recompute_unique(result.to);
+    }
+
+    fn recompute_unique(&mut self, cell: Cell) {
+        self.visited[cell.index()] = true;
         let mut unique = 0u32;
         for was_visited in self.visited {
             if was_visited {
@@ -569,5 +842,61 @@ mod tests {
         assert!(!view.is_open(Direction::West));
         assert!(view.is_open(Direction::East));
         assert!(view.is_open(Direction::South));
+    }
+
+    #[test]
+    fn faulty_thruster_consumes_a_tick_without_moving() {
+        let mut session =
+            LabSession::new(PolicyKind::Historical, Maze::open(), cell(2, 2), cell(4, 4));
+        let before = session.position();
+        let tick = session
+            .tick_faulted(0, &[FaultKind::FaultyThruster], 1, 0)
+            .unwrap();
+
+        assert_eq!(session.position(), before);
+        assert!(!tick.result.moved);
+        assert_eq!(session.summary().steps, 1);
+        assert_eq!(session.fault_log().len(), 1);
+        assert_eq!(session.fault_log()[0].tick, 0);
+    }
+
+    #[test]
+    fn gear_fault_adds_a_perpendicular_move() {
+        let mut session =
+            LabSession::new(PolicyKind::Historical, Maze::open(), cell(2, 2), cell(4, 4));
+        let tick = session
+            .tick_faulted(0, &[FaultKind::GearFault], 1, 0)
+            .unwrap();
+
+        assert_eq!(session.summary().steps, 1);
+        // One commanded move plus one gear-slip move.
+        assert_eq!(session.summary().moves, 2);
+        assert_eq!(
+            tick.result.direction.turn(TurnDirection::Clockwise),
+            Direction::South
+        );
+        assert_eq!(session.position(), cell(3, 3));
+    }
+
+    #[test]
+    fn memory_corruption_writes_a_relay() {
+        let mut session =
+            LabSession::new(PolicyKind::Historical, Maze::open(), cell(2, 2), cell(4, 4));
+        let before = session.view().memory;
+        session.tick_faulted(0, &[FaultKind::MemoryCorruption], 7, 1);
+        assert_ne!(session.view().memory, before);
+    }
+
+    #[test]
+    fn historical_sensor_glitch_is_a_lost_beat() {
+        let mut session =
+            LabSession::new(PolicyKind::Historical, Maze::open(), cell(2, 2), cell(4, 4));
+        let before = session.position();
+        let tick = session
+            .tick_faulted(0, &[FaultKind::SensorGlitch], 1, 0)
+            .unwrap();
+        assert_eq!(session.position(), before);
+        assert!(!tick.result.bumped);
+        assert_eq!(session.summary().steps, 1);
     }
 }

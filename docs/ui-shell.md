@@ -13,7 +13,7 @@ boot
         ├── play-setup  ──> run ──> pause overlay ──> results
         ├── library ──> card ──> document
         │                    └── film
-        ├── lab
+        ├── lab ──> pest
         ├── about
         └── settings
 ```
@@ -157,19 +157,66 @@ policy on boot and on `hashchange`. Unknown policy names are ignored. Routes
 never write Lab results to storage; Lab records stay out of the historical
 `localStorage` namespace.
 
+## Pest Control (fault arena)
+
+Pest Control is a bounded extension of the Workshop, not a mode of the historical
+run. It is reached from the Workshop runbar with the **PEST CONTROL** button and
+uses the same second-cabinet grammar: runbar + HUD, viewport workspace, console
+strip, and inspector drawer. `web/pest.js` exports
+`createPestController()` and returns
+`{ element, show(), hide(), back(), suspend(), setReducedMotion(flag), destroy() }`.
+
+- Owns one WASM `Arena`, recreated on Reset, maze change, fault change, or mode
+  change. All fault schedules, policy decisions, outcomes, and points come from
+  Rust; JavaScript only advances and draws.
+- Four policy boards run in lockstep on the identical maze and fault timeline.
+  Each card has a mini-board (`#pest-board-0` …), points, outcome, moves, and
+  bumps. The arena grid is `data-no-nav`.
+- Console strip: Start/Pause, Step, Reset, Speed, and a maze dial with prev/next
+  readout. Start/Pause toggles label and `aria-pressed`; Step advances exactly
+  one `Arena.tick()` while paused.
+- Inspector: Clean/Shared/Independent fault mode segmented control; nine fault
+  cards with ON/OFF and OFF/5%/10%/20% intensity chips; armed count and
+  difficulty stars; Clean sky and Recommended loadouts; live solved/looped/
+  exhausted counters; last-fault readout.
+- Fault ids: `sensor-glitch`, `faulty-thruster`, `memory-corruption`,
+  `bent-whisker`, `wind-shear`, `gear-fault`, `magnet-fault`, `instability`,
+  `solar-flare`. The default loadout is sensor glitch + faulty thrusters at 10%
+  in shared mode. Solar flare is an amplifier over the relay/sensor faults.
+- Outcome taxonomy is `running / solved / looped / exhausted`, rendered neutral,
+  green/cyan, amber, and red. The scoreboard counts solved, looped, and
+  exhausted across boards.
+- The fairness caption lives in the board hint: every policy plays the same maze
+  and the same fault timeline.
+
+### Pest routes
+
+```text
+#lab/pest
+```
+
+`#lab/pest` mounts the Pest Control screen on boot and `hashchange`. It is
+never interpreted as a Lab policy named `pest`. Back/Escape returns to the
+Workshop (`#lab`), not the title screen. The predictor, odds, and betting layer
+is deliberately absent from this slice.
+
 ## Focus and keyboard
 
 - `web/input.js` provides menu focus/gamepad navigation.
 - Screen changes focus the first useful control.
 - Card reader titles are focus targets for announcements.
 - Escape on the shell calls `goBack()`; inside the library it delegates to
-  `libraryController.back()` first. `#lab` returns to the title screen.
+  `libraryController.back()` first. `#lab` returns to the title screen and
+  `#lab/pest` returns to the Workshop (`#lab`).
 - Do not add global Escape handlers that bypass the library stack.
 - On entering `#lab`, the first useful control (the Back button or the policy
   cartridge) receives focus; the cartridge buttons and maze dial are ordinary
   buttons, so they keep normal focus behavior.
-- On narrow screens the Workshop inspector becomes the same drawer as the Run
-  inspector, opened from the `☰` control and closed with `×`.
+- On entering `#lab/pest`, focus lands on the screen's first usable control
+  (the panel toggle when the inspector is a drawer, otherwise the Back button).
+  The arena mini-boards are marked `data-no-nav` so menu navigation skips them.
+- On narrow screens the Workshop and Pest Control inspectors become the same
+  drawer as the Run inspector, opened from `☰` and closed with `×`.
 
 ## CSS ownership
 
@@ -179,9 +226,13 @@ never write Lab results to storage; Lab records stay out of the historical
   library-specific cabinet overrides.
 - `web/lab.css` — Workshop cabinet overrides: blueprint board, maze dial,
   policy cartridge bank, meters, and the `LAB` title-menu tag.
-- `web/library.css` and `web/lab.css` are loaded after `style.css`; overrides
-  rely on that order. `lab.css` styles are scoped to `.screen-lab` and
-  `.menu-btn-lab` so the other five title items are untouched.
+- `web/pest.css` — Pest Control overrides: arena grid, mini-board cards,
+  fault loadout cards, intensity chips, mode control, and scoreboard. Scoped to
+  `.screen-pest` and the Workshop's Pest Control entry button.
+- `web/library.css`, `web/lab.css`, and `web/pest.css` are loaded after
+  `style.css`; overrides rely on that order. `lab.css` styles are scoped to
+  `.screen-lab` and `.menu-btn-lab`; `pest.css` styles are scoped to
+  `.screen-pest` and `.pest-entry` so the other title items are untouched.
 
 Important layout constraint: `.screen-library .library-scroll` is a flex column and
 `#library-body` is the flex child, so `.library` fills the viewport instead of
@@ -193,6 +244,8 @@ growing to content height.
   transitions where meaningful, and citation pulses.
 - In the Workshop, reduced motion also disables the auto loop; Step remains
   available.
+- In Pest Control, reduced motion disables the auto arena loop; Step advances
+  exactly one tick. Mini-boards still redraw after each manual step.
 - Keep the synthetic voice controllable; no autoplay on page load.
 - Film autoplay is allowed only after the user opens the film.
 
@@ -209,7 +262,10 @@ date plus an increment.
 - Letting card audio or the YouTube iframe continue after leaving the library.
 - Losing the document/film → card → library back stack.
 - Reimplementing maze rules in JavaScript (including Lab policy decisions).
-- Merging Lab controls into the historical run, or writing Lab results into the
-  historical records namespace.
+- Reimplementing fault schedules, outcomes, or scoring in JavaScript; Pest
+  Control must render only what the Rust `Arena` reports.
+- Faking a predictor, odds, or betting surface before that layer exists.
+- Merging Lab or Pest Control controls into the historical run, or writing
+  their results into the historical records namespace.
 - Shipping animated previews without a reduced-motion path.
 - Forgetting to bump asset versions after CSS/JS edits.

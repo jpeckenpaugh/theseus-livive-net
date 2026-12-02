@@ -91,6 +91,15 @@ relay-memory arrows. Lab decisions come from Rust; Lab runs are not mixed with
 historical records. Modern policy extensions are labeled as such — they are not
 the 1950 machine.
 
+The Workshop also opens **Pest Control**, a fault arena over the Rust `Arena`
+WASM class. Four policies race the identical maze under one shared fault
+timeline, with nine physical faults (sensor glitch, faulty thrusters, relay bit
+flip, bent whisker, floor draft, gear fault, magnet fault, table shake, solar
+flare), Clean/Shared/Independent modes, and solved/looped/exhausted outcomes.
+The fault schedule, outcomes, and points are computed in Rust; the browser only
+advances and draws. The predictor, odds, and betting layer is deliberately not
+built yet.
+
 ### Deployment
 
 GitHub Pages branch sources only support `/` or `/docs`, so this repo publishes

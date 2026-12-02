@@ -5,9 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0d0c0a" />
     <title>Theseus — Shannon's Maze Mouse</title>
-    <link rel="stylesheet" href="./style.css?v=2026-12-02.18" />
-    <link rel="stylesheet" href="./library.css?v=2026-12-02.18" />
-    <link rel="stylesheet" href="./lab.css?v=2026-12-02.18" />
+    <link rel="stylesheet" href="./style.css?v=2026-12-02.19" />
+    <link rel="stylesheet" href="./library.css?v=2026-12-02.19" />
+    <link rel="stylesheet" href="./lab.css?v=2026-12-02.19" />
+    <link rel="stylesheet" href="./pest.css?v=2026-12-02.19" />
   </head>
   <body class="xray">
     <div class="fx-scanlines" aria-hidden="true"></div>
@@ -374,6 +375,7 @@
           </div>
 
           <div class="run-actions">
+            <button type="button" id="open-pest" class="pause-btn pest-entry">PEST CONTROL <span class="pest-entry-tag" aria-hidden="true">ARENA</span></button>
             <button type="button" id="lab-panel-toggle" class="icon-btn" title="Workshop panel" aria-label="Toggle workshop panel">☰</button>
             <button type="button" class="pause-btn" data-back>← Back</button>
           </div>
@@ -436,6 +438,165 @@
                 Every decision comes from the Rust <code>LabSession</code>. Historical
                 cartridges wrap the 1950 autopilot; the others see only the current cell,
                 heading, goal, and their own relay memory.
+              </p>
+            </section>
+          </aside>
+        </main>
+      </section>
+
+      <!-- ── PEST CONTROL (FAULT ARENA) ───────────────────── -->
+      <section class="screen screen-run screen-pest" data-screen="pest" aria-label="Pest Control" hidden>
+        <header class="runbar">
+          <div class="run-brand">
+            <span class="eyebrow">Theseus</span>
+            <strong>Pest Control</strong>
+          </div>
+
+          <div class="hud" aria-label="Pest Control status">
+            <span class="pill"><em>mode</em><strong id="pest-hud-mode">Shared</strong></span>
+            <span class="pill"><em>faults</em><strong id="pest-hud-faults">2 armed</strong></span>
+            <span class="pill"><em>status</em><strong id="pest-stat-status">Ready</strong></span>
+            <span class="pill"><em>points</em><strong id="pest-hud-points">0</strong></span>
+          </div>
+
+          <div class="run-actions">
+            <button type="button" id="pest-panel-toggle" class="icon-btn" title="Pest Control panel" aria-label="Toggle pest control panel">☰</button>
+            <button type="button" class="pause-btn" data-back>← Back</button>
+          </div>
+        </header>
+
+        <div id="pest-live" class="sr-only" role="status" aria-live="polite"></div>
+
+        <main class="workspace">
+          <section class="board-area">
+            <div class="pest-stage">
+              <p class="pest-caption">four policies · one maze · one shared fault timeline</p>
+              <div class="pest-grid" id="pest-grid" data-no-nav>
+                <article class="pest-card" data-board="0" data-outcome="running">
+                  <header class="pest-card-head">
+                    <span class="pest-card-tag">01</span>
+                    <span class="pest-card-name"><strong>Relay · CW</strong><em>Historical (clockwise)</em></span>
+                    <span class="pest-card-points"><em>points</em><strong>0</strong></span>
+                  </header>
+                  <canvas id="pest-board-0" class="pest-board" width="440" height="440" aria-label="Historical (clockwise) mini-board"></canvas>
+                  <footer class="pest-card-foot">
+                    <span class="pest-card-status">Running</span>
+                    <span class="pest-card-meta"><span>0 moves</span> · <span>0 bumps</span></span>
+                    <span class="pest-card-fault">no faults yet</span>
+                  </footer>
+                </article>
+                <article class="pest-card" data-board="1" data-outcome="running">
+                  <header class="pest-card-head">
+                    <span class="pest-card-tag">02</span>
+                    <span class="pest-card-name"><strong>Relay · CCW</strong><em>Historical (counterclockwise)</em></span>
+                    <span class="pest-card-points"><em>points</em><strong>0</strong></span>
+                  </header>
+                  <canvas id="pest-board-1" class="pest-board" width="440" height="440" aria-label="Historical (counterclockwise) mini-board"></canvas>
+                  <footer class="pest-card-foot">
+                    <span class="pest-card-status">Running</span>
+                    <span class="pest-card-meta"><span>0 moves</span> · <span>0 bumps</span></span>
+                    <span class="pest-card-fault">no faults yet</span>
+                  </footer>
+                </article>
+                <article class="pest-card" data-board="2" data-outcome="running">
+                  <header class="pest-card-head">
+                    <span class="pest-card-tag">03</span>
+                    <span class="pest-card-name"><strong>Random exit</strong><em>Random open exit</em></span>
+                    <span class="pest-card-points"><em>points</em><strong>0</strong></span>
+                  </header>
+                  <canvas id="pest-board-2" class="pest-board" width="440" height="440" aria-label="Random open exit mini-board"></canvas>
+                  <footer class="pest-card-foot">
+                    <span class="pest-card-status">Running</span>
+                    <span class="pest-card-meta"><span>0 moves</span> · <span>0 bumps</span></span>
+                    <span class="pest-card-fault">no faults yet</span>
+                  </footer>
+                </article>
+                <article class="pest-card" data-board="3" data-outcome="running">
+                  <header class="pest-card-head">
+                    <span class="pest-card-tag">04</span>
+                    <span class="pest-card-name"><strong>Wall · left</strong><em>Wall follower (left hand)</em></span>
+                    <span class="pest-card-points"><em>points</em><strong>0</strong></span>
+                  </header>
+                  <canvas id="pest-board-3" class="pest-board" width="440" height="440" aria-label="Wall follower (left hand) mini-board"></canvas>
+                  <footer class="pest-card-foot">
+                    <span class="pest-card-status">Running</span>
+                    <span class="pest-card-meta"><span>0 moves</span> · <span>0 bumps</span></span>
+                    <span class="pest-card-fault">no faults yet</span>
+                  </footer>
+                </article>
+              </div>
+            </div>
+
+            <div class="board-toolbar">
+              <button type="button" id="pest-auto" aria-pressed="false">Start</button>
+              <button type="button" id="pest-step">Step</button>
+              <button type="button" id="pest-reset">Reset</button>
+              <span class="toolbar-sep" aria-hidden="true"></span>
+              <label class="speed-inline">
+                <span>Speed</span>
+                <input id="pest-speed" type="range" min="0" max="100" value="70" />
+              </label>
+              <div class="lab-dial pest-dial" role="group" aria-label="Maze">
+                <button type="button" id="pest-maze-prev" aria-label="Previous maze">‹</button>
+                <span class="lab-dial-readout" id="pest-maze-label">Film I</span>
+                <button type="button" id="pest-maze-next" aria-label="Next maze">›</button>
+              </div>
+            </div>
+          </section>
+
+          <aside class="inspector pest-inspector" id="pest-inspector">
+            <button id="pest-panel-close" class="icon-btn panel-close" type="button" title="Close">×</button>
+
+            <section class="panel-section">
+              <div class="section-head">
+                <h2>Fault mode</h2>
+                <span class="hint">distribution</span>
+              </div>
+              <div class="segmented pest-mode" id="pest-mode" aria-label="Fault mode">
+                <button type="button" data-mode="clean">Clean</button>
+                <button type="button" data-mode="shared" class="active">Shared</button>
+                <button type="button" data-mode="independent">Independent</button>
+              </div>
+            </section>
+
+            <section class="panel-section">
+              <div class="section-head">
+                <h2>Fault loadout</h2>
+                <span class="hint">intensity</span>
+              </div>
+              <div class="pest-faults" id="pest-faults" role="group" aria-label="Fault loadout"></div>
+              <div class="pest-loadout">
+                <span id="pest-armed">2 ARMED</span>
+                <span id="pest-difficulty" aria-label="Difficulty 2 of 3">★★☆</span>
+              </div>
+              <div class="pest-loadout-actions">
+                <button type="button" id="pest-clean-sky">Clean sky</button>
+                <button type="button" id="pest-recommended">Recommended</button>
+              </div>
+            </section>
+
+            <section class="panel-section">
+              <div class="section-head">
+                <h2>Scoreboard</h2>
+                <span class="hint">live</span>
+              </div>
+              <div class="pest-scores">
+                <div class="pest-score"><span>solved</span><strong id="pest-solved">0</strong></div>
+                <div class="pest-score"><span>looped</span><strong id="pest-looped">0</strong></div>
+                <div class="pest-score"><span>exhausted</span><strong id="pest-exhausted">0</strong></div>
+              </div>
+              <p class="pest-last-fault" id="pest-last-fault">Last fault: none yet</p>
+            </section>
+
+            <section class="panel-section">
+              <div class="section-head">
+                <h2>Info</h2>
+                <span class="hint">faults in Rust</span>
+              </div>
+              <p class="pest-note">
+                Every policy plays the identical maze and the identical fault timeline.
+                Fault events, outcomes, and points come from the Rust <code>Arena</code>;
+                the browser only advances and draws. Predictor and betting are not built.
               </p>
             </section>
           </aside>
@@ -541,6 +702,6 @@
       </section>
     </div>
 
-    <script type="module" src="./app.js?v=2026-12-02.18"></script>
+    <script type="module" src="./app.js?v=2026-12-02.19"></script>
   </body>
 </html>

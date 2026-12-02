@@ -10,6 +10,7 @@ cd /Users/jarad/git/theseus
 node --check web/app.js
 node --check web/library.js
 node --check web/lab.js
+node --check web/pest.js
 
 python3 -m json.tool web/data/library.json >/dev/null
 python3 -m json.tool web/data/documents.json >/dev/null
@@ -137,6 +138,39 @@ Route: `#lab` (and `#lab/<policy>`).
   still advances one decision.
 - No console errors; Lab results are not written to `localStorage`.
 - Historical run screen controls, records, and the library are unchanged.
+
+### Pest Control (fault arena)
+
+Route: `#lab/pest` (entry: **PEST CONTROL** in the Workshop runbar).
+
+- The entry button opens the screen; `#lab/pest` also works as a direct deep
+  link on boot and `hashchange`, and is not mistaken for a Lab policy.
+- The screen is a second cabinet: runbar + HUD, a 2×2 arena grid of four
+  blueprint mini-boards, console strip, and inspector. On narrow screens the
+  grid is one column and the inspector opens as a `☰` drawer.
+- The default loadout is sensor glitch 10% + faulty thrusters 10% in shared
+  mode; HUD shows 2 armed.
+- Toggle each of the nine fault cards off/on and click each intensity chip
+  (OFF/5%/10%/20%); the arena resets after a loadout change. Clean sky clears
+  every fault; Recommended restores sensor 10 + thruster 10.
+- Switch fault mode Clean/Shared/Independent; the segmented control and HUD
+  update and the arena resets.
+- Start runs the lockstep loop at a readable cadence; the button changes to
+  Pause with `aria-pressed="true"`; Pause stops it.
+- Step advances exactly one tick while paused; Reset clears the run and the
+  boards; the maze dial cycles the five presets and resets the arena.
+- Mini-boards show walls, goal crosshair, heading, and faint memory arrows;
+  cards update outcome, points, moves, and bumps each tick.
+- Outcome colors are neutral (running), green/cyan (solved), amber (looped),
+  red (exhausted). The scoreboard and total points match the cards.
+- The live region announces mode/start/pause/finish without flooding every
+  tick. Last-fault text updates when faults fire.
+- Back/Escape returns to the Workshop (`#lab`), not the title screen.
+- Reduced motion (media query or Settings toggle): Start does not enter the auto
+  loop; Step still advances one tick.
+- No native `<select>` appears on the Pest Control surface.
+- No console errors; nothing is written to `localStorage`; the historical run
+  and the Workshop are unchanged.
 
 ### Visual checks
 
