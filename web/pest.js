@@ -69,66 +69,100 @@ const SHORT_LABELS = {
 
 // Static presentation table. The intensity is the only thing this module
 // sends to Rust; every effect is implemented in `theseus-lab`.
+// Visible labels stay technical so the loadout does not get noisy. The literal
+// pest and its mechanism live in the hover/focus tooltip (`pest` + `mechanism`).
 const FAULTS = [
   {
     id: "sensor-glitch",
     name: "Sensor glitch",
     blurb: "stale readings",
     category: "perception",
+    pest: "Spider in the reed",
+    mechanism: "A web shorts a reed switch; the gauges freeze for a step.",
+    kind: "pest",
   },
   {
     id: "faulty-thruster",
     name: "Faulty thrusters",
     blurb: "dropped command",
     category: "actuation",
+    pest: "Bug on a switch",
+    mechanism:
+      "A beetle holds a contact open; the commanded step never fires.",
+    kind: "pest",
   },
   {
     id: "memory-corruption",
     name: "Relay bit flip",
     blurb: "memory changes without a bump",
     category: "memory",
+    pest: "Moth in the relay",
+    mechanism:
+      "A moth bridges a contact; a relay remembers the wrong direction.",
+    kind: "pest",
   },
   {
     id: "bent-whisker",
     name: "Bent whisker",
     blurb: "a wall is read wrongly",
     category: "perception",
+    pest: "Beetle on the whisker",
+    mechanism: "A beetle rests on a feeler; a wall reads wrong for one decision.",
+    kind: "pest",
   },
   {
     id: "wind-shear",
     name: "Floor draft",
     blurb: "every mouse is nudged at once",
     category: "world",
+    pest: "Draft under the floor",
+    mechanism: "A draft pushes every mouse at the same time.",
+    kind: "physical",
   },
   {
     id: "gear-fault",
     name: "Gear fault",
     blurb: "carriage lands off-course",
     category: "apparatus",
+    pest: "Ants in the gear train",
+    mechanism: "Grit and ants jam the lead screw; the carriage lands off-course.",
+    kind: "pest",
   },
   {
     id: "magnet-fault",
     name: "Magnet fault",
     blurb: "grip loss or uncommanded pull",
     category: "apparatus",
+    pest: "Cricket in the coil",
+    mechanism: "A cricket shorts the coil; the magnet grips, slips, or fires late.",
+    kind: "pest",
   },
   {
     id: "instability",
     name: "Table shake",
     blurb: "missed step or spurious bump",
     category: "world",
+    pest: "Rats under the bench",
+    mechanism: "A train, a tremor, or rats shake the table; steps go wrong.",
+    kind: "pest",
   },
   {
     id: "solar-flare",
     name: "Solar flare",
     blurb: "relay and sensor faults intensify",
     category: "envelope",
+    pest: "Solar flare",
+    mechanism: "A geomagnetic storm raises relay and sensor fault rates.",
+    kind: "physical",
   },
 ];
 
 const FAULT_BY_ID = Object.fromEntries(FAULTS.map((fault) => [fault.id, fault]));
 const INTENSITIES = [0, 5, 10, 20];
 const INTENSITY_LABELS = { 0: "OFF", 5: "5%", 10: "10%", 20: "20%" };
+
+const BUG_SVG =
+  '<svg class="pest-fault-info-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><ellipse cx="12" cy="13" rx="5" ry="7"></ellipse><path d="M12 6v14"></path><path d="M7 9 3 6M7 13H2M7 17l-4 3M17 9l4-3M17 13h5M17 17l4 3"></path><circle cx="12" cy="4.6" r="1.6" fill="currentColor" stroke="none"></circle></svg>';
 const DEFAULT_LOADOUT = { "sensor-glitch": 10, "faulty-thruster": 10 };
 const RECOMMENDED_LOADOUT = { "sensor-glitch": 10, "faulty-thruster": 10 };
 
@@ -184,6 +218,11 @@ export function createPestController({ wasm, onLeave } = {}) {
   const lastFaultEl = screen.querySelector("#pest-last-fault");
   const panelToggle = screen.querySelector("#pest-panel-toggle");
   const panelClose = screen.querySelector("#pest-panel-close");
+  const tip = screen.querySelector("#pest-tip");
+  const tipTitle = screen.querySelector("#pest-tip-title");
+  const tipKind = screen.querySelector("#pest-tip-kind");
+  const tipMech = screen.querySelector("#pest-tip-mech");
+  const tipEffect = screen.querySelector("#pest-tip-effect");
   const forecastEl = screen.querySelector("#pest-forecast");
   const forecastModelEl = screen.querySelector("#pest-forecast-model");
   const pursePointsEl = screen.querySelector("#pest-purse-points");
@@ -204,6 +243,8 @@ export function createPestController({ wasm, onLeave } = {}) {
   let arena = null;
   let timer = null;
   let auto = false;
+  let tipPinned = false;
+  let tipTrigger = null;
   let mix = { ...DEFAULT_LOADOUT };
   let lastNonZero = { ...DEFAULT_LOADOUT };
   let mode = "shared";
@@ -488,6 +529,64 @@ export function createPestController({ wasm, onLeave } = {}) {
     if (live) live.textContent = message;
   }
 
+  /* ── pest tooltip ───────────────────────────────────────── */
+
+  function positionTip(trigger) {
+    if (!tip || tip.hidden || !trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const width = tip.offsetWidth;
+    const height = tip.offsetHeight;
+    const margin = 8;
+    let left;
+    let top;
+
+    // Prefer the open space to the left of the inspector so the tooltip does
+    // not cover the loadout; fall back to the right, then above/below.
+    if (rect.left - width - margin >= margin) {
+      left = rect.left - width - margin;
+      top = rect.top;
+    } else if (rect.right + width + margin <= window.innerWidth) {
+      left = rect.right + margin;
+      top = rect.top;
+    } else {
+      left = rect.left + rect.width / 2 - width / 2;
+      top = rect.top - height - margin;
+      if (top < margin) top = rect.bottom + margin;
+    }
+
+    left = Math.max(margin, Math.min(left, window.innerWidth - width - margin));
+    top = Math.max(margin, Math.min(top, window.innerHeight - height - margin));
+    tip.style.left = `${Math.round(left)}px`;
+    tip.style.top = `${Math.round(top)}px`;
+  }
+
+  function showTip(fault, trigger) {
+    if (!tip) return;
+    if (tipTitle) tipTitle.textContent = fault.pest;
+    if (tipKind) {
+      tipKind.textContent = fault.kind === "physical" ? "physical" : "pest";
+    }
+    if (tipMech) tipMech.textContent = fault.mechanism;
+    if (tipEffect) tipEffect.textContent = `Effect: ${fault.blurb}.`;
+    tip.hidden = false;
+    tipTrigger = trigger;
+    // Restart the little wiggle on every reveal.
+    const icon = tip.querySelector(".pest-tip-icon");
+    if (icon) {
+      icon.classList.remove("is-wiggling");
+      void icon.offsetWidth;
+      icon.classList.add("is-wiggling");
+    }
+    positionTip(trigger);
+  }
+
+  function hideTip() {
+    if (!tip) return;
+    tip.hidden = true;
+    tipPinned = false;
+    tipTrigger = null;
+  }
+
   function closePanel() {
     document.body.classList.remove("panel-open");
   }
@@ -564,7 +663,58 @@ export function createPestController({ wasm, onLeave } = {}) {
         { signal },
       );
 
-      head.append(copy, toggle);
+      const info = document.createElement("button");
+      info.type = "button";
+      info.className = "pest-fault-info";
+      info.dataset.info = fault.id;
+      info.setAttribute("aria-label", `About ${fault.name}`);
+      info.setAttribute("aria-describedby", "pest-tip");
+      info.innerHTML = BUG_SVG;
+      info.addEventListener(
+        "click",
+        (event) => {
+          event.stopPropagation();
+          if (tipPinned && tipTrigger === info) {
+            hideTip();
+            return;
+          }
+          tipPinned = true;
+          showTip(fault, info);
+        },
+        { signal },
+      );
+
+      head.append(copy, info, toggle);
+
+      card.addEventListener(
+        "pointerenter",
+        () => {
+          if (!tipPinned) showTip(fault, card);
+        },
+        { signal },
+      );
+      card.addEventListener(
+        "pointerleave",
+        () => {
+          if (!tipPinned) hideTip();
+        },
+        { signal },
+      );
+      card.addEventListener(
+        "focusin",
+        () => {
+          if (!tipPinned) showTip(fault, card);
+        },
+        { signal },
+      );
+      card.addEventListener(
+        "focusout",
+        (event) => {
+          if (tipPinned) return;
+          if (!card.contains(event.relatedTarget)) hideTip();
+        },
+        { signal },
+      );
 
       const chips = document.createElement("div");
       chips.className = "pest-intensity";
@@ -1444,16 +1594,19 @@ export function createPestController({ wasm, onLeave } = {}) {
 
   function hide() {
     stopAuto();
+    hideTip();
     closePanel();
   }
 
   function suspend() {
     stopAuto();
+    hideTip();
     closePanel();
   }
 
   function back() {
     stopAuto();
+    hideTip();
     closePanel();
     return false;
   }
@@ -1465,6 +1618,7 @@ export function createPestController({ wasm, onLeave } = {}) {
 
   function destroy() {
     stopAuto();
+    hideTip();
     closePanel();
     safeFree();
     abort.abort();
@@ -1545,6 +1699,35 @@ export function createPestController({ wasm, onLeave } = {}) {
       { signal },
     );
   }
+
+  const inspectorEl = screen.querySelector("#pest-inspector");
+  if (inspectorEl) {
+    inspectorEl.addEventListener("scroll", hideTip, {
+      signal,
+      passive: true,
+    });
+  }
+  window.addEventListener("resize", hideTip, { signal });
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (!tipPinned) return;
+      if (event.target.closest(".pest-fault-info")) return;
+      hideTip();
+    },
+    { signal },
+  );
+  window.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key === "Escape" && tip && !tip.hidden) {
+        event.preventDefault();
+        event.stopPropagation();
+        hideTip();
+      }
+    },
+    { signal, capture: true },
+  );
 
   setLoadout(DEFAULT_LOADOUT);
   syncFaultCards();

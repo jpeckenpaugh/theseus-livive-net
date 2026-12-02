@@ -145,14 +145,19 @@ Route: `#lab/pest` (entry: **PEST CONTROL** in the Workshop runbar).
 
 - The entry button opens the screen; `#lab/pest` also works as a direct deep
   link on boot and `hashchange`, and is not mistaken for a Lab policy.
-- The screen is a second cabinet: runbar + HUD, a 2×2 arena grid of four
-  blueprint mini-boards, console strip, and inspector. On narrow screens the
+- The screen is a second cabinet: runbar + HUD, four blueprint mini-boards
+  across on wide screens, console strip, and inspector. On narrow screens the
   grid is one column and the inspector opens as a `☰` drawer.
 - The default loadout is sensor glitch 10% + faulty thrusters 10% in shared
   mode; HUD shows 2 armed.
 - Toggle each of the nine fault cards off/on and click each intensity chip
   (OFF/5%/10%/20%); the arena resets after a loadout change. Clean sky clears
   every fault; Recommended restores sensor 10 + thruster 10.
+- Hovering a fault card (or focusing it) opens a bestiary tooltip with the
+  literal pest (e.g. "Bug on a switch", "Moth in the relay"), its mechanism, and
+  the effect line. The bug button pins it on click/tap. Escape, inspector scroll,
+  resize, focus loss, or leaving the screen closes it. The tooltip is
+  presentation only; fault ids, effects, and forecast values do not change.
 - Switch fault mode Clean/Shared/Independent; the segmented control and HUD
   update and the arena resets.
 - Start runs the lockstep loop at a readable cadence; the button changes to

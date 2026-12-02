@@ -97,7 +97,10 @@ timeline, with nine physical faults (sensor glitch, faulty thrusters, relay bit
 flip, bent whisker, floor draft, gear fault, magnet fault, table shake, solar
 flare), Clean/Shared/Independent modes, and solved/looped/exhausted outcomes.
 The fault schedule, outcomes, and points are computed in Rust; the browser only
-advances and draws. A **Forecast** strip adds a fake-points prediction game: the
+advances and draws. Each fault card keeps its technical label, while a hover/
+focus **bestiary tooltip** names the literal culprit ("Bug on a switch", "Moth in
+the relay", "Cricket in the coil") and explains the mechanism. A **Forecast**
+strip adds a fake-points prediction game: the
 Rust `pest-1` linear model estimates each policy's win chance from the maze,
 mode, and faults, you pick a winner, and the run seed is generated only at Start
 and revealed at finish. A correct pick pays `+100`, a solved pick that did not

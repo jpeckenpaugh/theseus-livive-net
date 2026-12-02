@@ -179,7 +179,14 @@ strip, and inspector drawer. `web/pest.js` exports
   cards with ON/OFF and OFF/5%/10%/20% intensity chips; armed count and
   difficulty stars; Clean sky and Recommended loadouts; live solved/looped/
   exhausted counters; last-fault readout.
-- **Forecast panel** (below the loadout): header `Forecast` plus the model hint
+- **Bestiary tooltips**: each fault card keeps its technical label, and a small
+  bug button (and hovering/focusing the card) opens a tooltip with the literal
+  pest, its mechanism, and the effect line. The tooltip is presentation only;
+  fault ids, engine effects, and predictor features do not change. It opens on
+  pointer hover and keyboard focus, pins on click/tap, and closes on Escape,
+  inspector scroll, resize, focus loss, or leaving the screen. The icon wiggles
+  once on reveal unless reduced motion is requested.
+- **Forecast panel** (top of the inspector): header `Forecast` plus the model hint
   from `predictor_info()` (`model pest-1 · 90% top-1`); a `Purse` row with the
   fake-points balance and `Pick the winner · +100`; and `#pest-forecast`, which
   JavaScript fills with one row per policy (short name, estimate bar,

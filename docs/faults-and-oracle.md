@@ -125,6 +125,29 @@ The one thing to avoid is teaching `lib.rs` about faults. If a fault cannot be
 expressed around `apply`, it belongs in a future Lab-owned movement layer, and
 that should be an explicit decision, not an accident.
 
+### Bestiary (tooltips)
+
+The loadout keeps technical labels so the inspector stays compact. The literal
+pest and its mechanism live in a hover/focus tooltip on each fault card. This is
+presentation only: fault ids, engine effects, predictor features, and the model
+are unchanged.
+
+| Fault id | Tooltip pest | Mechanism | Kind |
+|---|---|---|---|
+| `sensor-glitch` | Spider in the reed | A web shorts a reed switch; the gauges freeze for a step. | pest |
+| `faulty-thruster` | **Bug on a switch** | A beetle holds a contact open; the commanded step never fires. | pest |
+| `memory-corruption` | Moth in the relay | A moth bridges a contact; a relay remembers the wrong direction. | pest |
+| `bent-whisker` | Beetle on the whisker | A beetle rests on a feeler; a wall reads wrong for one decision. | pest |
+| `wind-shear` | Draft under the floor | A draft pushes every mouse at the same time. | physical |
+| `gear-fault` | Ants in the gear train | Grit and ants jam the lead screw; the carriage lands off-course. | pest |
+| `magnet-fault` | Cricket in the coil | A cricket shorts the coil; the magnet grips, slips, or fires late. | pest |
+| `instability` | Rats under the bench | A train, a tremor, or rats shake the table; steps go wrong. | pest |
+| `solar-flare` | Solar flare | A geomagnetic storm raises relay and sensor fault rates. | physical |
+
+The tooltip opens on pointer hover and on keyboard focus, pins on click/tap, and
+closes on Escape, scroll, or focus loss. The icon wiggles once on reveal unless
+reduced motion is requested.
+
 ## Temperament: nervous, steady, bold
 
 Faults are the environment. Temperament is the *policy's disposition*. They are

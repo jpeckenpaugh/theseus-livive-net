@@ -396,6 +396,114 @@
   text-transform: uppercase;
 }
 
+/* ── pest bestiary tooltip ───────────────────────────────── */
+
+.pest-fault-info {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: rgba(154, 141, 123, 0.55);
+  cursor: help;
+}
+
+.pest-fault-info:hover,
+.pest-fault-info:focus-visible {
+  color: var(--cyan);
+  background: rgba(116, 224, 230, 0.08);
+}
+
+.pest-fault-info-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.pest-tip {
+  position: fixed;
+  z-index: 120;
+  width: min(290px, calc(100vw - 16px));
+  padding: 10px 11px;
+  border: 1px solid var(--brass-dim);
+  border-radius: 9px;
+  background: linear-gradient(180deg, #121a24, #0b1119);
+  box-shadow:
+    0 18px 50px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.pest-tip[hidden] {
+  display: none;
+}
+
+.pest-tip-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.pest-tip-icon {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  color: var(--cyan);
+}
+
+.pest-tip-head strong {
+  font-size: 11px;
+  letter-spacing: 0.03em;
+}
+
+.pest-tip-kind {
+  margin-left: auto;
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.pest-tip-mech {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.pest-tip-effect {
+  margin: 5px 0 0;
+  color: var(--ink);
+  font-size: 9.5px;
+  line-height: 1.4;
+}
+
+@keyframes pest-wiggle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-8deg);
+  }
+  75% {
+    transform: rotate(8deg);
+  }
+}
+
+.pest-tip-icon.is-wiggling {
+  animation: pest-wiggle 420ms ease;
+}
+
 .pest-loadout {
   display: flex;
   align-items: baseline;
@@ -754,5 +862,9 @@
   .pest-fault,
   .pest-forecast-row {
     transition: none;
+  }
+
+  .pest-tip-icon.is-wiggling {
+    animation: none;
   }
 }
