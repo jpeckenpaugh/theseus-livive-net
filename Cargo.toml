@@ -9,7 +9,8 @@ keywords = ["theseus", "shannon", "maze", "reinforcement-learning", "no_std"]
 categories = ["game-engines", "no-std", "science"]
 
 [workspace]
-members = [".", "crates/theseus-wasm"]
+members = [".", "crates/theseus-wasm", "crates/theseus-lab"]
+default-members = [".", "crates/theseus-lab"]
 resolver = "2"
 
 [lib]

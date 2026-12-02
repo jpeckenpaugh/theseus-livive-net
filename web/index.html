@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0d0c0a" />
     <title>Theseus — Shannon's Maze Mouse</title>
-    <link rel="stylesheet" href="./style.css?v=2026-12-02.15" />
-    <link rel="stylesheet" href="./library.css?v=2026-12-02.15" />
+    <link rel="stylesheet" href="./style.css?v=2026-12-02.16" />
+    <link rel="stylesheet" href="./library.css?v=2026-12-02.16" />
+    <link rel="stylesheet" href="./lab.css?v=2026-12-02.16" />
   </head>
   <body class="xray">
     <div class="fx-scanlines" aria-hidden="true"></div>
@@ -44,6 +45,9 @@
               </button>
               <button type="button" class="menu-btn" data-nav="play-setup">
                 <span>PLAY</span><span class="menu-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="menu-btn menu-btn-lab" data-nav="lab">
+                <span>THE WORKSHOP <span class="menu-tag" aria-hidden="true">LAB</span></span><span class="menu-arrow" aria-hidden="true">→</span>
               </button>
               <button type="button" class="menu-btn" data-nav="library">
                 <span>LIBRARY</span><span class="menu-arrow" aria-hidden="true">→</span>
@@ -354,6 +358,65 @@
         </div>
       </section>
 
+      <!-- ── WORKSHOP (LAB) ───────────────────────────────── -->
+      <section class="screen screen-lab" data-screen="lab" aria-label="The Workshop" hidden>
+        <header class="screen-head lab-head">
+          <button type="button" class="ghost-btn" id="lab-back" data-back>← Back</button>
+          <div class="screen-title-group">
+            <span class="eyebrow">Extension Lab · 5 × 5</span>
+            <h2>The Workshop</h2>
+          </div>
+          <span class="head-spacer"><span class="lab-tag" aria-hidden="true">LAB</span></span>
+        </header>
+
+        <div class="lab-body">
+          <p class="lab-sub">Modern policy extensions — not the 1950 machine.</p>
+
+          <div class="lab-grid">
+            <div class="lab-board-wrap">
+              <canvas id="lab-board" width="560" height="560" data-no-nav aria-label="Workshop maze board"></canvas>
+              <p class="lab-board-caption">
+                blueprint view · walls, relay memory, and the policy's mouse
+              </p>
+            </div>
+
+            <aside class="lab-controls" aria-label="Workshop controls">
+              <div class="lab-field">
+                <label for="lab-maze">Maze</label>
+                <select id="lab-maze"></select>
+              </div>
+
+              <div class="lab-field">
+                <label for="lab-policy">Policy</label>
+                <select id="lab-policy"></select>
+              </div>
+
+              <div class="lab-buttons">
+                <button type="button" id="lab-auto" class="lab-btn" aria-pressed="false">Auto</button>
+                <button type="button" id="lab-step" class="lab-btn">Step</button>
+                <button type="button" id="lab-restart" class="lab-btn">Restart</button>
+              </div>
+
+              <dl class="lab-stats" aria-label="Workshop statistics">
+                <div><dt>Steps</dt><dd id="lab-stat-steps">0</dd></div>
+                <div><dt>Moves</dt><dd id="lab-stat-moves">0</dd></div>
+                <div><dt>Bumps</dt><dd id="lab-stat-bumps">0</dd></div>
+                <div><dt>Unique cells</dt><dd id="lab-stat-unique">1</dd></div>
+                <div><dt>Status</dt><dd id="lab-stat-status">Ready</dd></div>
+              </dl>
+
+              <p class="lab-live" id="lab-live" role="status" aria-live="polite"></p>
+
+              <p class="lab-note">
+                Every decision comes from the Rust <code>LabSession</code>. Historical
+                policies wrap the 1950 autopilot; the others see only the current cell,
+                heading, goal, and their own relay memory.
+              </p>
+            </aside>
+          </div>
+        </div>
+      </section>
+
       <!-- ── ABOUT ───────────────────────────────────────── -->
       <section class="screen screen-about" data-screen="about" aria-label="About Theseus" hidden>
         <header class="screen-head">
@@ -453,6 +516,6 @@
       </section>
     </div>
 
-    <script type="module" src="./app.js?v=2026-12-02.15"></script>
+    <script type="module" src="./app.js?v=2026-12-02.16"></script>
   </body>
 </html>

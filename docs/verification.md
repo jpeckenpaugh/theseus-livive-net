@@ -9,6 +9,7 @@ cd /Users/jarad/git/theseus
 
 node --check web/app.js
 node --check web/library.js
+node --check web/lab.js
 
 python3 -m json.tool web/data/library.json >/dev/null
 python3 -m json.tool web/data/documents.json >/dev/null
@@ -24,6 +25,18 @@ cargo test
 cargo run --example demo
 cargo run --example compare
 ```
+
+Lab changes:
+
+```sh
+cargo test                  # default members include crates/theseus-lab
+cargo test -p theseus-lab
+cargo run --example lab     # video1 preset table
+```
+
+`cargo test` covers `theseus-sm` and `theseus-lab`. `crates/theseus-wasm` stays
+out of the default set and is still built with
+`cargo build --release -p theseus-wasm` through `build-wasm.sh`.
 
 ## Local server
 
@@ -100,6 +113,26 @@ Routes:
 - Markdown/PDF/original-scan downloads exist.
 - Back returns to the card when opened from one, otherwise to the library.
 - No console errors.
+
+### The Workshop (Lab)
+
+Route: `#lab` (and `#lab/<policy>`).
+
+- Sixth title item "The Workshop" opens the Lab; the other five items are
+  unchanged.
+- Deep links `#lab`, `#lab/historical`, `#lab/historical-ccw`,
+  `#lab/random-open`, and `#lab/wall-follower-left` select the policy on boot
+  and on `hashchange`.
+- Select each of the five maze presets; the board redraws with that maze.
+- Select each policy; the board and stats reset.
+- Auto runs at a readable cadence; Pause stops it; Step advances exactly one
+  decision while paused; Restart resets stats and the board.
+- A solved run stops the loop and shows "Solved".
+- Escape/back returns to the title screen and stops the timer.
+- Reduced motion (media query or Settings toggle): Auto does not start; Step
+  still advances one decision.
+- No console errors; Lab results are not written to `localStorage`.
+- Historical run screen controls, records, and the library are unchanged.
 
 ### Visual checks
 

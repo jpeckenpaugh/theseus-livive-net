@@ -4,6 +4,7 @@
 //! scalar getters for the renderer, and returns observations/masks as `Vec<f32>`.
 //! The rules live in the `no_std` core.
 
+use theseus_lab::{LabSession as Lab, PolicyKind};
 use theseus_sm::{
     Action, Cell, Direction, Maze, Mode, RandomPolicy, Status, StepResult, Theseus, N_ACTIONS,
     N_OBS,
@@ -337,6 +338,217 @@ impl Session {
     pub fn state_key(&self) -> String {
         format!("{:032x}", self.machine.state_key())
     }
+}
+
+/// Map a Lab policy name to its preset. Unknown names are a JS error.
+fn policy_from_name(name: &str) -> Result<PolicyKind, JsValue> {
+    PolicyKind::ALL
+        .iter()
+        .copied()
+        .find(|policy| policy.name() == name)
+        .ok_or_else(|| {
+            let known = PolicyKind::ALL
+                .iter()
+                .map(|policy| policy.name())
+                .collect::<Vec<_>>()
+                .join(",");
+            JsValue::from_str(&format!(
+                "unknown policy '{name}' (expected one of: {known})"
+            ))
+        })
+}
+
+/// Human-facing label for a Lab policy name. Unknown names are returned as-is.
+fn policy_label(name: &str) -> &str {
+    match name {
+        "historical" => "Historical (clockwise)",
+        "historical-ccw" => "Historical (counterclockwise)",
+        "random-open" => "Random open exit",
+        "wall-follower-left" => "Wall follower (left hand)",
+        _ => name,
+    }
+}
+
+/// One Lab run: a Theseus machine driven by a restricted-perception policy.
+///
+/// This is an ABI adapter over [`theseus_lab::LabSession`]. It keeps its own
+/// copy of the parsed maze so the renderer can read walls; the policy itself
+/// still only ever sees the Lab's restricted `View`.
+#[wasm_bindgen]
+pub struct LabSession {
+    inner: Lab,
+    maze: Maze,
+}
+
+#[wasm_bindgen]
+impl LabSession {
+    /// Build a Lab session from the 11-line ASCII maze format.
+    ///
+    /// `start` and `goal` are cell indices in `0..25`. `policy` is one of the
+    /// names from [`lab_policy_names`]. `seed` is widened to the Lab's `u64`.
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        ascii: &str,
+        start: u8,
+        goal: u8,
+        policy: &str,
+        seed: u32,
+    ) -> Result<LabSession, JsValue> {
+        let policy = policy_from_name(policy)?;
+        let maze =
+            Maze::from_ascii(ascii).map_err(|error| JsValue::from_str(&error.to_string()))?;
+        let start = cell_from(start)?;
+        let goal = cell_from(goal)?;
+        Ok(LabSession {
+            inner: Lab::with_seed(policy, maze, start, goal, seed as u64),
+            maze,
+        })
+    }
+
+    /// Build a Lab session from one of the five historical layouts.
+    pub fn from_preset(
+        preset: &str,
+        start: u8,
+        goal: u8,
+        policy: &str,
+        seed: u32,
+    ) -> Result<LabSession, JsValue> {
+        let text = PRESETS
+            .iter()
+            .find(|(name, _)| *name == preset)
+            .map(|(_, text)| *text)
+            .ok_or_else(|| JsValue::from_str("unknown preset"))?;
+        LabSession::new(text, start, goal, policy, seed)
+    }
+
+    /// Advance one decision. Returns false once the goal has been reached.
+    pub fn tick(&mut self) -> bool {
+        self.inner.tick().is_some()
+    }
+
+    /// Run up to `max_steps` decisions. Returns the number of steps taken by
+    /// this call (not the session total, which is available from `steps()`).
+    pub fn run(&mut self, max_steps: u32) -> u32 {
+        let before = self.inner.summary().steps;
+        self.inner.run(max_steps);
+        self.inner.summary().steps - before
+    }
+
+    /// Current cell index in 0..25.
+    pub fn position(&self) -> u8 {
+        self.inner.position().index() as u8
+    }
+
+    /// Heading as 0=N, 1=E, 2=S, 3=W.
+    pub fn heading(&self) -> u8 {
+        self.inner.heading() as u8
+    }
+
+    /// Goal cell index.
+    pub fn goal(&self) -> u8 {
+        self.inner.goal().index() as u8
+    }
+
+    /// Whether the goal has been reached.
+    pub fn solved(&self) -> bool {
+        self.inner.solved()
+    }
+
+    /// 0 = running, 1 = solved.
+    pub fn status(&self) -> u8 {
+        match self.inner.status() {
+            Status::Running => 0,
+            Status::Solved => 1,
+        }
+    }
+
+    /// All 25 remembered last-exit directions.
+    pub fn memory(&self) -> Vec<u8> {
+        self.inner
+            .view()
+            .memory
+            .iter()
+            .map(|direction| *direction as u8)
+            .collect()
+    }
+
+    /// Walls around one cell, bit 0=N, 1=E, 2=S, 3=W.
+    pub fn cell_walls(&self, cell: u8) -> Result<u8, JsValue> {
+        let cell = cell_from(cell)?;
+        let mut walls = 0u8;
+        for (bit, direction) in Direction::ALL.iter().enumerate() {
+            if self.maze.has_wall(cell, *direction) {
+                walls |= 1 << bit;
+            }
+        }
+        Ok(walls)
+    }
+
+    /// Decisions made, including bumps and timeout events.
+    pub fn steps(&self) -> u32 {
+        self.inner.summary().steps
+    }
+
+    /// Successful cell entries.
+    pub fn moves(&self) -> u32 {
+        self.inner.summary().moves
+    }
+
+    /// Wall contacts.
+    pub fn bumps(&self) -> u32 {
+        self.inner.summary().bumps
+    }
+
+    /// Goal-mode timeout events.
+    pub fn timeouts(&self) -> u32 {
+        self.inner.summary().timeouts
+    }
+
+    /// Distinct cells occupied at any point, including the start.
+    pub fn unique_cells_visited(&self) -> u32 {
+        self.inner.summary().unique_cells_visited
+    }
+
+    /// Successful moves (replayable path length).
+    pub fn path_len(&self) -> u32 {
+        self.inner.summary().path_len
+    }
+
+    /// Preset name this session was built with.
+    pub fn policy_name(&self) -> String {
+        self.inner.policy().name().to_string()
+    }
+
+    /// Seed used by this session's randomness. Returned as `f64` to keep the
+    /// JS ABI free of BigInt; seeds are widened from `u32` and therefore exact.
+    pub fn seed(&self) -> f64 {
+        self.inner.seed() as f64
+    }
+
+    /// Every attempted direction, in order.
+    pub fn actions(&self) -> Vec<u8> {
+        self.inner
+            .actions()
+            .iter()
+            .map(|direction| *direction as u8)
+            .collect()
+    }
+}
+
+/// Comma-separated Lab policy names, in display order.
+#[wasm_bindgen]
+pub fn lab_policy_names() -> String {
+    PolicyKind::ALL
+        .iter()
+        .map(|policy| policy.name())
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+/// Human-facing label for a Lab policy name. Unknown names are returned as-is.
+#[wasm_bindgen]
+pub fn lab_policy_label(name: &str) -> String {
+    policy_label(name).to_string()
 }
 
 /// Preset names, for convenience before constructing a session.

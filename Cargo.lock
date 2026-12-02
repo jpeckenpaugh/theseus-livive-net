@@ -372,6 +372,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "theseus-lab"
+version = "0.1.0"
+dependencies = [
+ "theseus-sm",
+]
+
+[[package]]
 name = "theseus-sm"
 version = "0.1.0"
 dependencies = [
@@ -382,6 +389,7 @@ dependencies = [
 name = "theseus-wasm"
 version = "0.1.0"
 dependencies = [
+ "theseus-lab",
  "theseus-sm",
  "wasm-bindgen",
 ]

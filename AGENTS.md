@@ -13,6 +13,7 @@ public artifact; the Rust core is the rules engine.
 | Screen flow, library stack, focus, and UI rules | [`docs/ui-shell.md`](docs/ui-shell.md) |
 | Local checks before handing off | [`docs/verification.md`](docs/verification.md) |
 | Decisions that are easy to accidentally undo | [`docs/decisions.md`](docs/decisions.md) |
+| Lab boundaries and remaining slices | [`docs/lab-plan.md`](docs/lab-plan.md) |
 | Source URLs, rights, and checksums | [`docs/sources/SOURCES.md`](docs/sources/SOURCES.md) |
 | Front-end build and module notes | [`web/README.md`](web/README.md) |
 
@@ -21,6 +22,10 @@ public artifact; the Rust core is the rules engine.
 - **The rules live in Rust.** `lib.rs` is the `no_std` state machine;
   `crates/theseus-wasm` is the browser ABI. Do not reimplement explore/goal logic
   in JavaScript.
+- **The Lab is separate and bounded.** `crates/theseus-lab` holds extension
+  policies only. Its historical preset wraps `Theseus::autopilot_step`; other
+  brains get a restricted `View`, never `&Theseus`. Do not merge Lab controls
+  into the historical run.
 - **The demo is static.** GitHub Pages serves committed files from `web/`.
   There is no runtime TTS, database, or backend.
 - **Synthetic voice is labeled.** The 7:30 reading and the 28 card readings are
@@ -38,6 +43,7 @@ cargo test
 cargo run --example demo
 cargo run --example compare
 cargo run --example sweep
+cargo run --example lab          # theseus-lab preset table
 
 ./scripts/build-wasm.sh          # rebuild web/pkg
 ./scripts/build_docs.py          # rebuild document HTML/Markdown/PDF + manifest

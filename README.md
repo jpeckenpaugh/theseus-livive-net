@@ -83,6 +83,13 @@ Bell Labs film card opens an in-cabinet YouTube player with chapter jumps. The
 the 1951 transcript, cloned from the Bell Labs film. Records of best learned/explore runs persist in
 `localStorage`.
 
+The sixth title item, **The Workshop**, opens a separate Lab screen over the same
+Rust `LabSession` ABI. It offers Auto/Pause, Step, Restart, all four Lab policies,
+and the five historical mazes on a blueprint-style board with relay-memory
+arrows. Lab decisions come from Rust; Lab runs are not mixed with historical
+records. Modern policy extensions are labeled as such — they are not the 1950
+machine.
+
 ### Deployment
 
 GitHub Pages branch sources only support `/` or `/docs`, so this repo publishes
@@ -105,11 +112,46 @@ cargo run --example compare
 Prints historical exploration, the learned goal run, and the average random
 baseline over 32 seeds for each historical layout.
 
+## Lab (slice 1)
+
+`crates/theseus-lab` is the first slice of the separate policy workbench
+described in [`docs/lab-plan.md`](docs/lab-plan.md). It does not change the
+core, the WASM ABI, or the browser demo.
+
+```rust
+use theseus_lab::{LabSession, PolicyKind};
+
+let mut session = LabSession::from_ascii(
+    PolicyKind::WallFollowerLeft,
+    include_str!("vendor/TheseusSimProcessing/Theseus/video1.maze"),
+    start,
+    goal,
+)?;
+let summary = session.run(100_000);
+```
+
+- Presets: `Historical`, `HistoricalCounterClockwise`, `RandomOpen`,
+  `WallFollowerLeft`.
+- Historical presets wrap `Theseus::autopilot_step`; they never mirror it.
+- Other brains receive only a restricted `View` (current cell, heading, goal,
+  current-cell openings, own relay memory, turn, phase), not the maze.
+- `LabSummary` records steps, moves, bumps, timeouts, solved, unique cells, path
+  length, seed, and the action log. There is no clock or thread, and randomness
+  is a local seeded SplitMix64.
+
+```sh
+cargo run --example lab       # preset table for video1
+```
+
+UI, the arena, custom knobs, multi-mouse, and variable-size mazes remain future
+slices.
+
 ## Layout
 
 ```
 lib.rs                   theseus-sm core (no_std, zero dependencies)
 crates/theseus-wasm/     wasm-bindgen wrapper over the core
+crates/theseus-lab/      restricted-perception policy workbench (slice 1)
 web/                      static browser demo and committed wasm/pkg build
 scripts/                  build-wasm.sh, build_docs.py, build_card_voice.py,
                           render_shannon_voice.py, serve.sh

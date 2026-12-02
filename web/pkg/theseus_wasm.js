@@ -1,6 +1,282 @@
 /* @ts-self-types="./theseus_wasm.d.ts" */
 
 /**
+ * One Lab run: a Theseus machine driven by a restricted-perception policy.
+ *
+ * This is an ABI adapter over [`theseus_lab::LabSession`]. It keeps its own
+ * copy of the parsed maze so the renderer can read walls; the policy itself
+ * still only ever sees the Lab's restricted `View`.
+ */
+export class LabSession {
+    static __wrap(ptr) {
+        const obj = Object.create(LabSession.prototype);
+        obj.__wbg_ptr = ptr;
+        LabSessionFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        LabSessionFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_labsession_free(ptr, 0);
+    }
+    /**
+     * Every attempted direction, in order.
+     * @returns {Uint8Array}
+     */
+    actions() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.labsession_actions(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayU8FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export3(r0, r1 * 1, 1);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Wall contacts.
+     * @returns {number}
+     */
+    bumps() {
+        const ret = wasm.labsession_bumps(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Walls around one cell, bit 0=N, 1=E, 2=S, 3=W.
+     * @param {number} cell
+     * @returns {number}
+     */
+    cell_walls(cell) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.labsession_cell_walls(retptr, this.__wbg_ptr, cell);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Build a Lab session from one of the five historical layouts.
+     * @param {string} preset
+     * @param {number} start
+     * @param {number} goal
+     * @param {string} policy
+     * @param {number} seed
+     * @returns {LabSession}
+     */
+    static from_preset(preset, start, goal, policy, seed) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(preset, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(policy, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.labsession_from_preset(retptr, ptr0, len0, start, goal, ptr1, len1, seed);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return LabSession.__wrap(r0);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Goal cell index.
+     * @returns {number}
+     */
+    goal() {
+        const ret = wasm.labsession_goal(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * Heading as 0=N, 1=E, 2=S, 3=W.
+     * @returns {number}
+     */
+    heading() {
+        const ret = wasm.labsession_heading(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * All 25 remembered last-exit directions.
+     * @returns {Uint8Array}
+     */
+    memory() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.labsession_memory(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayU8FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export3(r0, r1 * 1, 1);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Successful cell entries.
+     * @returns {number}
+     */
+    moves() {
+        const ret = wasm.labsession_moves(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Build a Lab session from the 11-line ASCII maze format.
+     *
+     * `start` and `goal` are cell indices in `0..25`. `policy` is one of the
+     * names from [`lab_policy_names`]. `seed` is widened to the Lab's `u64`.
+     * @param {string} ascii
+     * @param {number} start
+     * @param {number} goal
+     * @param {string} policy
+     * @param {number} seed
+     */
+    constructor(ascii, start, goal, policy, seed) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(ascii, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(policy, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.labsession_new(retptr, ptr0, len0, start, goal, ptr1, len1, seed);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            this.__wbg_ptr = r0;
+            LabSessionFinalization.register(this, this.__wbg_ptr, this);
+            return this;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Successful moves (replayable path length).
+     * @returns {number}
+     */
+    path_len() {
+        const ret = wasm.labsession_path_len(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Preset name this session was built with.
+     * @returns {string}
+     */
+    policy_name() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.labsession_policy_name(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            deferred1_0 = r0;
+            deferred1_1 = r1;
+            return getStringFromWasm0(r0, r1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export3(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Current cell index in 0..25.
+     * @returns {number}
+     */
+    position() {
+        const ret = wasm.labsession_position(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * Run up to `max_steps` decisions. Returns the number of steps taken by
+     * this call (not the session total, which is available from `steps()`).
+     * @param {number} max_steps
+     * @returns {number}
+     */
+    run(max_steps) {
+        const ret = wasm.labsession_run(this.__wbg_ptr, max_steps);
+        return ret >>> 0;
+    }
+    /**
+     * Seed used by this session's randomness. Returned as `f64` to keep the
+     * JS ABI free of BigInt; seeds are widened from `u32` and therefore exact.
+     * @returns {number}
+     */
+    seed() {
+        const ret = wasm.labsession_seed(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * Whether the goal has been reached.
+     * @returns {boolean}
+     */
+    solved() {
+        const ret = wasm.labsession_solved(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * 0 = running, 1 = solved.
+     * @returns {number}
+     */
+    status() {
+        const ret = wasm.labsession_status(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * Decisions made, including bumps and timeout events.
+     * @returns {number}
+     */
+    steps() {
+        const ret = wasm.labsession_steps(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Advance one decision. Returns false once the goal has been reached.
+     * @returns {boolean}
+     */
+    tick() {
+        const ret = wasm.labsession_tick(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * Goal-mode timeout events.
+     * @returns {number}
+     */
+    timeouts() {
+        const ret = wasm.labsession_timeouts(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Distinct cells occupied at any point, including the start.
+     * @returns {number}
+     */
+    unique_cells_visited() {
+        const ret = wasm.labsession_unique_cells_visited(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+}
+if (Symbol.dispose) LabSession.prototype[Symbol.dispose] = LabSession.prototype.free;
+
+/**
  * One browser session.
  */
 export class Session {
@@ -31,7 +307,7 @@ export class Session {
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var v1 = getArrayF32FromWasm0(r0, r1).slice();
-            wasm.__wbindgen_export(r0, r1 * 4, 4);
+            wasm.__wbindgen_export3(r0, r1 * 4, 4);
             return v1;
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
@@ -67,7 +343,7 @@ export class Session {
     static from_preset(name, start, goal) {
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passStringToWasm0(name, wasm.__wbindgen_export2, wasm.__wbindgen_export3);
+            const ptr0 = passStringToWasm0(name, wasm.__wbindgen_export, wasm.__wbindgen_export2);
             const len0 = WASM_VECTOR_LEN;
             wasm.session_from_preset(retptr, ptr0, len0, start, goal);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
@@ -180,7 +456,7 @@ export class Session {
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var v1 = getArrayU8FromWasm0(r0, r1).slice();
-            wasm.__wbindgen_export(r0, r1 * 1, 1);
+            wasm.__wbindgen_export3(r0, r1 * 1, 1);
             return v1;
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
@@ -223,7 +499,7 @@ export class Session {
     constructor(ascii, start, goal) {
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passStringToWasm0(ascii, wasm.__wbindgen_export2, wasm.__wbindgen_export3);
+            const ptr0 = passStringToWasm0(ascii, wasm.__wbindgen_export, wasm.__wbindgen_export2);
             const len0 = WASM_VECTOR_LEN;
             wasm.session_new(retptr, ptr0, len0, start, goal);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
@@ -250,7 +526,7 @@ export class Session {
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var v1 = getArrayF32FromWasm0(r0, r1).slice();
-            wasm.__wbindgen_export(r0, r1 * 4, 4);
+            wasm.__wbindgen_export3(r0, r1 * 4, 4);
             return v1;
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
@@ -267,7 +543,7 @@ export class Session {
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var v1 = getArrayF32FromWasm0(r0, r1).slice();
-            wasm.__wbindgen_export(r0, r1 * 4, 4);
+            wasm.__wbindgen_export3(r0, r1 * 4, 4);
             return v1;
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
@@ -315,7 +591,7 @@ export class Session {
             return getStringFromWasm0(r0, r1);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export(deferred1_0, deferred1_1, 1);
+            wasm.__wbindgen_export3(deferred1_0, deferred1_1, 1);
         }
     }
     /**
@@ -449,7 +725,7 @@ export class Session {
             return getStringFromWasm0(r0, r1);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export(deferred1_0, deferred1_1, 1);
+            wasm.__wbindgen_export3(deferred1_0, deferred1_1, 1);
         }
     }
     /**
@@ -518,6 +794,51 @@ export class Session {
 if (Symbol.dispose) Session.prototype[Symbol.dispose] = Session.prototype.free;
 
 /**
+ * Human-facing label for a Lab policy name. Unknown names are returned as-is.
+ * @param {string} name
+ * @returns {string}
+ */
+export function lab_policy_label(name) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(name, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.lab_policy_label(retptr, ptr0, len0);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred2_0 = r0;
+        deferred2_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export3(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
+ * Comma-separated Lab policy names, in display order.
+ * @returns {string}
+ */
+export function lab_policy_names() {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.lab_policy_names(retptr);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred1_0 = r0;
+        deferred1_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export3(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
  * Preset names, for convenience before constructing a session.
  * @returns {string}
  */
@@ -534,7 +855,7 @@ export function preset_names() {
         return getStringFromWasm0(r0, r1);
     } finally {
         wasm.__wbindgen_add_to_stack_pointer(16);
-        wasm.__wbindgen_export(deferred1_0, deferred1_1, 1);
+        wasm.__wbindgen_export3(deferred1_0, deferred1_1, 1);
     }
 }
 function __wbg_get_imports() {
@@ -555,6 +876,9 @@ function __wbg_get_imports() {
     };
 }
 
+const LabSessionFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_labsession_free(ptr, 1));
 const SessionFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_session_free(ptr, 1));

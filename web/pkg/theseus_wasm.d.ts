@@ -2,6 +2,103 @@
 /* eslint-disable */
 
 /**
+ * One Lab run: a Theseus machine driven by a restricted-perception policy.
+ *
+ * This is an ABI adapter over [`theseus_lab::LabSession`]. It keeps its own
+ * copy of the parsed maze so the renderer can read walls; the policy itself
+ * still only ever sees the Lab's restricted `View`.
+ */
+export class LabSession {
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * Every attempted direction, in order.
+     */
+    actions(): Uint8Array;
+    /**
+     * Wall contacts.
+     */
+    bumps(): number;
+    /**
+     * Walls around one cell, bit 0=N, 1=E, 2=S, 3=W.
+     */
+    cell_walls(cell: number): number;
+    /**
+     * Build a Lab session from one of the five historical layouts.
+     */
+    static from_preset(preset: string, start: number, goal: number, policy: string, seed: number): LabSession;
+    /**
+     * Goal cell index.
+     */
+    goal(): number;
+    /**
+     * Heading as 0=N, 1=E, 2=S, 3=W.
+     */
+    heading(): number;
+    /**
+     * All 25 remembered last-exit directions.
+     */
+    memory(): Uint8Array;
+    /**
+     * Successful cell entries.
+     */
+    moves(): number;
+    /**
+     * Build a Lab session from the 11-line ASCII maze format.
+     *
+     * `start` and `goal` are cell indices in `0..25`. `policy` is one of the
+     * names from [`lab_policy_names`]. `seed` is widened to the Lab's `u64`.
+     */
+    constructor(ascii: string, start: number, goal: number, policy: string, seed: number);
+    /**
+     * Successful moves (replayable path length).
+     */
+    path_len(): number;
+    /**
+     * Preset name this session was built with.
+     */
+    policy_name(): string;
+    /**
+     * Current cell index in 0..25.
+     */
+    position(): number;
+    /**
+     * Run up to `max_steps` decisions. Returns the number of steps taken by
+     * this call (not the session total, which is available from `steps()`).
+     */
+    run(max_steps: number): number;
+    /**
+     * Seed used by this session's randomness. Returned as `f64` to keep the
+     * JS ABI free of BigInt; seeds are widened from `u32` and therefore exact.
+     */
+    seed(): number;
+    /**
+     * Whether the goal has been reached.
+     */
+    solved(): boolean;
+    /**
+     * 0 = running, 1 = solved.
+     */
+    status(): number;
+    /**
+     * Decisions made, including bumps and timeout events.
+     */
+    steps(): number;
+    /**
+     * Advance one decision. Returns false once the goal has been reached.
+     */
+    tick(): boolean;
+    /**
+     * Goal-mode timeout events.
+     */
+    timeouts(): number;
+    /**
+     * Distinct cells occupied at any point, including the start.
+     */
+    unique_cells_visited(): number;
+}
+
+/**
  * One browser session.
  */
 export class Session {
@@ -162,6 +259,16 @@ export class Session {
 }
 
 /**
+ * Human-facing label for a Lab policy name. Unknown names are returned as-is.
+ */
+export function lab_policy_label(name: string): string;
+
+/**
+ * Comma-separated Lab policy names, in display order.
+ */
+export function lab_policy_names(): string;
+
+/**
  * Preset names, for convenience before constructing a session.
  */
 export function preset_names(): string;
@@ -170,7 +277,30 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly __wbg_labsession_free: (a: number, b: number) => void;
     readonly __wbg_session_free: (a: number, b: number) => void;
+    readonly lab_policy_label: (a: number, b: number, c: number) => void;
+    readonly lab_policy_names: (a: number) => void;
+    readonly labsession_actions: (a: number, b: number) => void;
+    readonly labsession_bumps: (a: number) => number;
+    readonly labsession_cell_walls: (a: number, b: number, c: number) => void;
+    readonly labsession_from_preset: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
+    readonly labsession_goal: (a: number) => number;
+    readonly labsession_heading: (a: number) => number;
+    readonly labsession_memory: (a: number, b: number) => void;
+    readonly labsession_moves: (a: number) => number;
+    readonly labsession_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
+    readonly labsession_path_len: (a: number) => number;
+    readonly labsession_policy_name: (a: number, b: number) => void;
+    readonly labsession_position: (a: number) => number;
+    readonly labsession_run: (a: number, b: number) => number;
+    readonly labsession_seed: (a: number) => number;
+    readonly labsession_solved: (a: number) => number;
+    readonly labsession_status: (a: number) => number;
+    readonly labsession_steps: (a: number) => number;
+    readonly labsession_tick: (a: number) => number;
+    readonly labsession_timeouts: (a: number) => number;
+    readonly labsession_unique_cells_visited: (a: number) => number;
     readonly preset_names: (a: number) => void;
     readonly session_action_mask: (a: number, b: number) => void;
     readonly session_cell_walls: (a: number, b: number, c: number) => void;
@@ -211,9 +341,9 @@ export interface InitOutput {
     readonly session_step_random: (a: number) => number;
     readonly session_toggle_wall: (a: number, b: number, c: number, d: number) => void;
     readonly __wbindgen_add_to_stack_pointer: (a: number) => number;
-    readonly __wbindgen_export: (a: number, b: number, c: number) => void;
-    readonly __wbindgen_export2: (a: number, b: number) => number;
-    readonly __wbindgen_export3: (a: number, b: number, c: number, d: number) => number;
+    readonly __wbindgen_export: (a: number, b: number) => number;
+    readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
+    readonly __wbindgen_export3: (a: number, b: number, c: number) => void;
 }
 
 export type SyncInitInput = BufferSource | WebAssembly.Module;

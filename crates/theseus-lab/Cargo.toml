@@ -1,0 +1,10 @@
+[package]
+name = "theseus-lab"
+version = "0.1.0"
+edition = "2021"
+description = "Policy workbench for Theseus: restricted-perception brains over the frozen historical machine."
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/jpeckenpaugh/theseus"
+
+[dependencies]
+theseus-sm = { path = "../.." }

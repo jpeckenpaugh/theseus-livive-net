@@ -11,4 +11,5 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 theseus-sm = { path = "../.." }
+theseus-lab = { path = "../theseus-lab" }
 wasm-bindgen = "=0.2.129"

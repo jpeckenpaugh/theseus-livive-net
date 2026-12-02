@@ -9,6 +9,11 @@ The `no_std` Rust core is the only implementation of explore/goal behavior. The
 WASM layer exposes it and the browser renders it. JavaScript must not grow a
 parallel state machine for convenience.
 
+The historical run uses `lib.rs` as its only implementation. The Lab may contain
+extension policies with their own decision logic, but the Lab's **Historical**
+preset must call `Theseus::autopilot_step` (through the `theseus-lab` wrapper)
+and must never reimplement or mirror the historical strategy.
+
 ## D2 — Static GitHub Pages
 
 The demo is a static site. There is no server, database, auth, or runtime TTS.
@@ -63,3 +68,19 @@ modules.
 `scripts/build_docs.py` owns document HTML, Markdown downloads, reading PDFs, and
 the document manifest. Original scans are copied as downloads. Do not hand-edit
 generated document HTML.
+
+## D11 — The Lab is a separate destination with bounded perception
+
+The Lab is its own surface, not a mode of the historical run. It gets a separate
+`#lab` route and its own sixth title item ("The Workshop"); it is never merged
+into the historical run, and Lab controls never appear on the historical run
+screen.
+
+Lab policies receive only a restricted `View` (current cell, heading, goal,
+current-cell walls, own relay memory, turn, phase), never `&Theseus`. They cannot
+read the maze, total walls, or future cells. Omniscient policies, when added, are
+labeled as bounds and are never ranked with sensor-limited policies.
+
+Lab results use a separate storage namespace from historical records. Records
+must not mix. Multi-mouse runs and variable-size mazes are out of scope until a
+later slice; the current Lab is single-mouse on the frozen 5×5 machine.

@@ -5,8 +5,8 @@ This folder contains research notes and durable handoff documentation. Start wit
 
 ## Handoff and engineering
 
-- [`architecture.md`](architecture.md) — Rust core, WASM bridge, browser shell,
-  library controller, and generated assets.
+- [`architecture.md`](architecture.md) — Rust core, WASM bridge, Lab crate,
+  browser shell, library controller, and generated assets.
 - [`assets-and-provenance.md`](assets-and-provenance.md) — card visuals, documents,
   audio, film metadata, regeneration commands, credits, and rights.
 - [`ui-shell.md`](ui-shell.md) — screens, routing, the library back stack, focus,
@@ -15,11 +15,11 @@ This folder contains research notes and durable handoff documentation. Start wit
 - [`decisions.md`](decisions.md) — architectural and content decisions that should
   not be silently reversed.
 
-## Planned work
+## Lab work
 
-- [`lab-plan.md`](lab-plan.md) — proposal for an interactive "Lab" mode: policy
-  presets, custom knobs, multi-board races, multi-mouse, variable-size and
-  door-linked mazes, with guardrails that keep the historical machine intact.
+- [`lab-plan.md`](lab-plan.md) — the Lab design. Slice 1 (the `theseus-lab` crate
+  and its boundaries) is implemented; UI, arena, custom knobs, multi-mouse, and
+  variable-size mazes remain proposed.
 
 ## Research
 

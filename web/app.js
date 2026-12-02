@@ -1,8 +1,9 @@
 import init, { Session, preset_names } from "./pkg/theseus_wasm.js";
-import { Sound } from "./audio.js?v=2026-12-02.15";
-import { Records } from "./records.js?v=2026-12-02.15";
-import { installMenuNav, focusFirst } from "./input.js?v=2026-12-02.15";
-import { mountLibrary } from "./library.js?v=2026-12-02.15";
+import { Sound } from "./audio.js?v=2026-12-02.16";
+import { Records } from "./records.js?v=2026-12-02.16";
+import { installMenuNav, focusFirst } from "./input.js?v=2026-12-02.16";
+import { mountLibrary } from "./library.js?v=2026-12-02.16";
+import { createLabController } from "./lab.js?v=2026-12-02.16";
 
 const N = 5;
 const MARGIN = 45;
@@ -183,6 +184,7 @@ let currentTurn = "cw";
 let wasmReady = false;
 let mazeIds = [];
 let libraryController = null;
+let labController = null;
 let runStats = freshStats();
 
 function freshStats() {
@@ -223,6 +225,9 @@ function showScreen(name) {
   if (state.screen === "library" && name !== "library") {
     libraryController?.suspend?.();
   }
+  if (state.screen === "lab" && name !== "lab") {
+    labController?.suspend?.();
+  }
 
   state.screen = name;
   for (const [key, section] of Object.entries(screens)) {
@@ -251,6 +256,12 @@ function showScreen(name) {
   }
   if (name === "library") {
     mountLibraryScreen();
+  }
+  if (name === "lab") {
+    if (!isLabHash()) {
+      history.replaceState(null, "", "#lab");
+    }
+    mountLabScreen();
   }
 
   if (name !== "run" && name !== "boot") {
@@ -291,6 +302,13 @@ function goBack() {
   }
   if (screen === "library" && libraryController?.back?.()) {
     sfx("click");
+    return;
+  }
+  if (screen === "lab") {
+    sfx("click");
+    labController?.hide?.();
+    history.replaceState(null, "", location.pathname + location.search);
+    showScreen("title");
     return;
   }
   if (screen === "library" || screen === "settings" || screen === "results" || screen === "about") {
@@ -380,6 +398,35 @@ async function mountLibraryScreen() {
     console.error(error);
     root.innerHTML =
       '<p class="library-stub">The library could not be opened.</p>';
+  }
+}
+
+function labPolicyFromHash() {
+  if (!location.hash.startsWith("#lab/")) return null;
+  const raw = location.hash.slice("#lab/".length).split("/")[0];
+  if (!raw) return null;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+function isLabHash() {
+  return location.hash === "#lab" || location.hash.startsWith("#lab/");
+}
+
+function mountLabScreen() {
+  try {
+    if (!labController) {
+      labController = createLabController({
+        onLeave: () => showScreen("title"),
+      });
+    }
+    labController.setReducedMotion(settings.reducedMotion);
+    labController.show(labPolicyFromHash());
+  } catch (error) {
+    console.error("[Theseus workshop]", error);
   }
 }
 
@@ -2515,6 +2562,7 @@ settingReduced.addEventListener("change", () => {
   settings.reducedMotion = settingReduced.checked;
   persistSettings();
   applyChrome();
+  labController?.setReducedMotion?.(settings.reducedMotion);
   if (state.screen === "title") startAttract();
   sfx("click");
 });
@@ -2621,6 +2669,7 @@ async function bootSequence() {
 
   if (!wasmOk && !settings.reducedMotion) await wait(1100);
   if (location.hash.startsWith("#library/")) showScreen("library");
+  else if (isLabHash()) showScreen("lab");
   else showScreen("title");
 }
 
@@ -2676,6 +2725,14 @@ function afterWasmReady() {
 window.addEventListener("hashchange", () => {
   if (location.hash.startsWith("#library/") && state.screen !== "library") {
     showScreen("library");
+    return;
+  }
+  if (isLabHash()) {
+    if (state.screen === "lab") {
+      labController?.show?.(labPolicyFromHash());
+    } else {
+      showScreen("lab");
+    }
   }
 });
 

@@ -1,8 +1,18 @@
 # The Lab: interactive behavioral policy (proposal)
 
-Status: **proposed, not built.** This document captures the design direction for a
-second, clearly separated mode that extends Theseus from a preserved artifact into
-an interactive policy workbench. It does not change the historical machine.
+Status: **slice 1 implemented; browser destination implemented in slice 2.** The
+Rust crate `crates/theseus-lab` exists with a restricted `View`, the `Brain`
+trait, `LabSession`, deterministic summaries/action logs, and four presets
+(`Historical`, `HistoricalCounterClockwise`, `RandomOpen`, `WallFollowerLeft`).
+It has tests and a `cargo run --example lab` table. Slice 2 adds the browser
+`#lab` destination ("The Workshop"), the `LabSession` WASM ABI, per-board
+Auto/Pause/Step/Restart controls, and the blueprint renderer. The arena, custom
+knobs, separate Lab record storage, multi-mouse, and variable-size mazes are
+still not built.
+
+This document captures the design direction for a second, clearly separated mode
+that extends Theseus from a preserved artifact into an interactive policy
+workbench. It does not change the historical machine.
 
 ## Framing: SMB1 vs SMB2
 
@@ -12,6 +22,21 @@ visual language — **not** a settings toggle bolted onto the canonical run.
 
 The invariant: **Shannon's mouse is never made configurable.** The artifact stays a
 sealed exhibit. Everything interactive lives behind a separate door.
+
+## Locked decisions
+
+- **Historical wraps, never mirrors.** The Lab's Historical presets call
+  `Theseus::autopilot_step` through `theseus-lab`; they do not reimplement it.
+- **Separate destination.** The Lab uses a `#lab` route and its own sixth title
+  item, "The Workshop." It is never merged into the historical run.
+- **Per-board canvases.** Each board is drawn independently; the Lab does not
+  reuse the historical run screen's single canvas.
+- **Three knobs in the first custom slice.** Start with turn direction, bump
+  response, and tie-break; add more only deliberately.
+- **Separate records.** Lab results use their own storage namespace and are
+  never mixed with historical best-run records.
+- **Deferred.** Multi-mouse and variable-size mazes wait for later slices.
+  Slice 1 is single-mouse on the frozen 5×5 machine.
 
 ## Goals
 
@@ -51,6 +76,31 @@ Friction points:
 Decision: **do not generalize `Theseus`.** Freeze `lib.rs` as the artifact and
 build the Lab as a sibling crate (`theseus-lab`) that reuses `Direction` and the
 movement semantics. This is the SMB1/SMB2 seam expressed in the workspace.
+
+### Slice 1: what exists now
+
+`crates/theseus-lab` implements the first seam:
+
+- `View` exposes only current cell, heading, goal, current-cell openings, own
+  relay memory, turn, and phase. It has no maze, total-wall, or future-cell
+  accessor. This is stricter than the core's `Policy`, which receives `&Theseus`.
+- `Brain::next` chooses a direction; `Brain::observe` receives the post-move
+  view and an `Outcome`.
+- `LabSession` owns the machine and either the Historical wrapper or a brain.
+  `tick()` advances one decision; `run(max_steps)` returns a `LabSummary`.
+- `PolicyKind` currently has four presets: Historical,
+  HistoricalCounterClockwise, RandomOpen, WallFollowerLeft.
+- `LabSummary` records steps, moves, bumps, timeouts, solved, unique cells,
+  path length, seed, and the action log. There is no clock, threading, or
+  hash-map iteration in a decision path.
+- `theseus-lab` is in workspace `default-members`, so bare `cargo test` covers
+  it. `cargo run --example lab` prints a video1 preset table.
+
+Not built yet: custom knobs, separate Lab record storage, arena racing,
+multi-mouse, and variable-size grids. The browser destination now exists: the
+`#lab` route and sixth title item mount `web/lab.js` over the `LabSession` WASM
+ABI, with per-board Auto/Pause/Step/Restart and a blueprint canvas. Lab runs use
+no storage at all in this slice, so historical records stay untouched.
 
 ## Policy model: base strategy × control knobs
 
@@ -145,7 +195,7 @@ doors as gates. Most ambitious piece — ship after arena and multi-mouse are so
 
 ## Guardrails against dilution
 
-- **Separate destination**, not a settings pane: a distinct `#/lab` route and nav
+- **Separate destination**, not a settings pane: a distinct `#lab` route and nav
   entry ("The Workshop" / "Theseus II"), never merged into the historical run.
 - **Historical mode stays default**; the title attract loop is untouched.
 - **Visual language split**: brass cabinet for the artifact, blueprint/graph-paper
@@ -159,7 +209,12 @@ doors as gates. Most ambitious piece — ship after arena and multi-mouse are so
 
 ## Suggested phasing
 
-1. Lab shell + per-board pause/step + the 10 presets on the existing 5×5.
+0. ~~Crate + decisions.~~ **Done in slice 1:** `theseus-lab` with restricted
+   `View`, `Brain`, `LabSession`, summaries, four presets, tests, and example.
+1. ~~Lab shell + per-board pause/step + the 10 presets on the existing 5×5.~~
+   **Partial in slice 2:** the `#lab` browser shell, `LabSession` WASM ABI, and
+   Auto/Pause/Step/Restart exist with the four current presets. The remaining
+   six presets, custom knobs, URL sharing, and replay are still open.
 2. Custom knob panel (composable policy) + URL sharing + replay.
 3. Arena: N boards, lockstep race, "Shannon's ghost" comparison view.
 4. Multi-mouse world with explicit collision/goal rules.
@@ -170,7 +225,6 @@ ever compared against — never edited.
 
 ## Open questions
 
-- Name and nav placement for the Lab ("The Workshop", "Theseus II", other).
+- Nav placement for the Lab beyond the locked sixth title item ("The Workshop").
 - Which collision and goal-contention rules to make canonical for multi-mouse.
-- Whether the Lab ships as a separate route within `web/` or a separate page.
-- How much of the custom-policy surface to expose vs. keep as presets.
+- How much of the custom-policy surface to expose beyond the first three knobs.

@@ -4,15 +4,22 @@
 
 ```text
 lib.rs                         no_std deterministic Theseus state machine
-  └── crates/theseus-wasm      wasm-bindgen Session API
-        └── web/pkg            committed WASM + JS bindings
-              └── web/         static browser shell, library, and assets
-                    └── GitHub Pages
+  ├── crates/theseus-wasm      wasm-bindgen Session API
+  │     └── web/pkg            committed WASM + JS bindings
+  │           └── web/         static browser shell, library, and assets
+  │                 └── GitHub Pages
+  └── crates/theseus-lab       policy workbench (std, no new dependencies)
 ```
 
 The Rust core owns the rules. `web/app.js` renders state and forwards user
 actions; `web/library.js` renders archive content. Neither should reimplement
 explore/goal behavior.
+
+`crates/theseus-lab` is a separate crate for extension policies. It depends only
+on `theseus-sm` and does not change the core or the WASM ABI. Its historical
+presets are thin wrappers around `Theseus::autopilot_step`; its other presets
+receive a restricted `View` and decide through the `Brain` trait. See
+[`lab-plan.md`](lab-plan.md).
 
 ## Core
 
@@ -45,6 +52,47 @@ for replay or tabular experiments.
 `web/app.js` imports `Session` and `preset_names` from `web/pkg/theseus_wasm.js`.
 The generated `web/pkg` is committed so Pages needs no Rust toolchain.
 
+## Lab crate
+
+`crates/theseus-lab` is the first slice of the interactive workbench. It is a
+normal `std` crate (the core stays `no_std`) with one dependency,
+`theseus-sm = { path = "../.." }`.
+
+- `LabSession` owns a `Theseus` plus either the historical driver or a `Brain`.
+- `PolicyKind` names the presets: `Historical`, `HistoricalCounterClockwise`,
+  `RandomOpen`, and `WallFollowerLeft`.
+- `tick()` returns one `LabTick`; `run(max_steps)` returns a `LabSummary` with
+  steps, moves, bumps, timeouts, solved, unique cells, path length, seed, and the
+  action log.
+- Historical presets call `Theseus::autopilot_step` directly. Brain presets see
+  only `View` — current cell, heading, goal, current-cell openings, own relay
+  memory, turn, and phase — never the maze, total walls, or future cells.
+- Randomness is a local SplitMix64 copy seeded per session; there is no clock,
+  threading, or hash-map iteration in a decision path.
+
+The crate is in `default-members`, so bare `cargo test` covers it.
+
+### Lab WASM ABI
+
+`crates/theseus-wasm` exposes a second class, `LabSession`, alongside `Session`:
+
+- `new LabSession(ascii, start, goal, policy, seed)` and
+  `LabSession.from_preset(preset, start, goal, policy, seed)`; presets are
+  `getty`, `trace`, `video1`, `video2`, and `video2a`.
+- `tick() -> boolean` advances one decision; `run(max) -> number` advances a
+  batch and returns the steps taken.
+- Read-only state: `position()`, `heading()`, `goal()`, `solved()`, `status()`,
+  `memory() -> Uint8Array(25)`, `cell_walls(cell) -> u8` (bit 0 = N … bit 3 = W),
+  `steps()`, `moves()`, `bumps()`, `timeouts()`, `unique_cells_visited()`,
+  `path_len()`, `policy_name()`, `seed()`, and `actions()`.
+- Free functions `lab_policy_names()` (comma-separated display order) and
+  `lab_policy_label(name)` back the browser policy select.
+
+The renderer may read the maze through `cell_walls`; the policy itself still
+only sees the Lab's restricted `View`. The browser Workshop is single-mouse on
+the frozen 5×5 machine in this slice. Arena racing, multi-mouse, and
+variable-size grids remain later slices.
+
 ## Browser shell
 
 `web/index.html` contains all screens and static shell chrome.
@@ -72,7 +120,7 @@ Important functions:
 Screens are declared with `data-screen`:
 
 `boot`, `title`, `watch-setup`, `play-setup`, `run`, `results`, `library`,
-`settings`, `about`. Pause is an overlay inside the run screen.
+`lab`, `settings`, `about`. Pause is an overlay inside the run screen.
 
 ## Library controller
 
@@ -104,6 +152,31 @@ Deep-link routes:
 #library/film/<card-id>/<seconds>
 ```
 
+## Lab controller
+
+`web/lab.js` exports `createLabController({ onLeave })`, mounted lazily by
+`web/app.js` when the shell enters `#lab`. It returns
+`{ element, show(policy?), hide(), back(), suspend(), setReducedMotion(flag),
+destroy() }`.
+
+- Owns one WASM `LabSession`, recreated on Restart, policy change, or maze
+  change. Policy decisions are never reimplemented in JavaScript.
+- Auto advances on a `setTimeout` loop (~220 ms); Pause and Step clear it, Step
+  advances exactly one `tick()`, and the loop stops on solved.
+- `suspend()`/`hide()` stop the timer when leaving `#lab`; the session is kept
+  so returning resumes from the same state.
+- `web/lab.js` owns its own canvas renderer for `#lab-board` (blueprint paper,
+  walls, memory arrows, mouse, goal). It does not call `drawMaze()`.
+- Reduced motion disables auto-run. Lab results are never written to
+  `localStorage`.
+
+Routes:
+
+```text
+#lab
+#lab/<policy>
+```
+
 ## Generated content
 
 | Asset | Source | Build |
@@ -119,14 +192,16 @@ The generated files are committed so GitHub Pages can publish `web/` directly.
 ## Versioning
 
 `web/index.html` and `web/app.js` use a shared asset query string such as
-`?v=2026-12-02.15`. Bump it whenever CSS/JS changes so browsers do not serve stale
+`?v=2026-12-02.16`. Bump it whenever CSS/JS changes so browsers do not serve stale
 shell files. Data JSON requests are fetched with `cache: "no-cache"`; voice and
 image filenames are content-specific.
 
 ## Testing layers
 
 - Rust unit/historical/property tests: `cargo test`
-- Examples: `cargo run --example demo|compare|sweep`
+- Lab crate tests (included in `cargo test` via default members):
+  `cargo test -p theseus-lab`
+- Examples: `cargo run --example demo|compare|sweep|lab`
 - Static checks: `node --check`, `python3 -m py_compile`,
   `python3 -m json.tool`
 - Browser verification: `docs/verification.md`
