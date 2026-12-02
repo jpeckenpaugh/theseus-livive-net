@@ -14,6 +14,7 @@ public artifact; the Rust core is the rules engine.
 | Local checks before handing off | [`docs/verification.md`](docs/verification.md) |
 | Decisions that are easy to accidentally undo | [`docs/decisions.md`](docs/decisions.md) |
 | Lab boundaries and remaining slices | [`docs/lab-plan.md`](docs/lab-plan.md) |
+| Fault model, predictor, and wager | [`docs/faults-and-oracle.md`](docs/faults-and-oracle.md) |
 | Source URLs, rights, and checksums | [`docs/sources/SOURCES.md`](docs/sources/SOURCES.md) |
 | Front-end build and module notes | [`web/README.md`](web/README.md) |
 
@@ -25,7 +26,9 @@ public artifact; the Rust core is the rules engine.
 - **The Lab is separate and bounded.** `crates/theseus-lab` holds extension
   policies only. Its historical preset wraps `Theseus::autopilot_step`; other
   brains get a restricted `View`, never `&Theseus`. Do not merge Lab controls
-  into the historical run.
+  into the historical run. Pest Control (`#lab/pest`) adds the fault arena and
+  fake-points forecast; its predictor never receives the run seed, and its purse
+  is `theseus.lab.purse.v1`, never historical records.
 - **The demo is static.** GitHub Pages serves committed files from `web/`.
   There is no runtime TTS, database, or backend.
 - **Synthetic voice is labeled.** The 7:30 reading and the 28 card readings are
@@ -44,6 +47,8 @@ cargo run --example demo
 cargo run --example compare
 cargo run --example sweep
 cargo run --example lab          # theseus-lab preset table
+cargo run --release -p theseus-lab --example train_predictor
+                                  # offline: regenerate predictor_weights.rs
 
 ./scripts/build-wasm.sh          # rebuild web/pkg
 ./scripts/build_docs.py          # rebuild document HTML/Markdown/PDF + manifest

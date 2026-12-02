@@ -59,7 +59,7 @@ Use a hard refresh after asset-version changes.
 ### Boot and title
 
 - Boot log completes or skips with Enter.
-- Title shows cabinet, marquee, live attract maze, five menu choices.
+- Title shows cabinet, marquee, live attract maze, six menu choices.
 - About opens and returns.
 - Settings toggles persist after reload.
 

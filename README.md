@@ -130,23 +130,12 @@ cargo run --example compare
 Prints historical exploration, the learned goal run, and the average random
 baseline over 32 seeds for each historical layout.
 
-## Lab (slice 1)
+## Lab and Pest Control
 
-`crates/theseus-lab` is the first slice of the separate policy workbench
-described in [`docs/lab-plan.md`](docs/lab-plan.md). It does not change the
-core, the WASM ABI, or the browser demo.
-
-```rust
-use theseus_lab::{LabSession, PolicyKind};
-
-let mut session = LabSession::from_ascii(
-    PolicyKind::WallFollowerLeft,
-    include_str!("vendor/TheseusSimProcessing/Theseus/video1.maze"),
-    start,
-    goal,
-)?;
-let summary = session.run(100_000);
-```
+`crates/theseus-lab` is the policy workbench behind the browser Workshop. It
+adds a restricted `View`, a `Brain` trait, four policy presets, a deterministic
+lockstep `Arena` with fault injection, and a committed linear predictor. It does
+not change the historical core.
 
 - Presets: `Historical`, `HistoricalCounterClockwise`, `RandomOpen`,
   `WallFollowerLeft`.
@@ -156,25 +145,34 @@ let summary = session.run(100_000);
 - `LabSummary` records steps, moves, bumps, timeouts, solved, unique cells, path
   length, seed, and the action log. There is no clock or thread, and randomness
   is a local seeded SplitMix64.
+- `Arena` races the four policies on one maze and one fault timeline. Nine fault
+  kinds span perception, actuation, memory, world, apparatus, and envelope
+  categories; they run in Clean, Shared, or Independent mode, and outcomes are
+  solved / looped / exhausted.
+- The `pest-1` predictor is an 18-feature multinomial logistic regression with
+  89.9% held-out top-1 accuracy. It predicts from maze, mode, and faults only —
+  never the run seed — so its odds are estimates, not calibrated probabilities.
 
 ```sh
 cargo run --example lab       # preset table for video1
+cargo run --release -p theseus-lab --example train_predictor   # regenerate weights
 ```
 
-UI, the arena, custom knobs, multi-mouse, and variable-size mazes remain future
-slices.
+The browser surfaces are `#lab` (The Workshop) and `#lab/pest` (Pest Control);
+the fake-points purse lives in `theseus.lab.purse.v1`. Custom knobs, multi-mouse,
+variable-size mazes, temperament, and probability calibration remain open.
 
 ## Layout
 
 ```
 lib.rs                   theseus-sm core (no_std, zero dependencies)
 crates/theseus-wasm/     wasm-bindgen wrapper over the core
-crates/theseus-lab/      restricted-perception policy workbench (slice 1)
+crates/theseus-lab/      policy workbench, arena, faults, and predictor
 web/                      static browser demo and committed wasm/pkg build
 scripts/                  build-wasm.sh, build_docs.py, build_card_voice.py,
                           render_shannon_voice.py, serve.sh
 tests/                    engine, historical-layout, and proptest suites
-examples/                 demo, compare, random-maze sweep
+examples/                 demo, compare, random-maze sweep, train_predictor
 docs/
   README.md              Documentation index and handoff map
   architecture.md        Rust/WASM/shell/library boundaries and code map
@@ -182,6 +180,8 @@ docs/
   ui-shell.md            Screen graph, library stack, focus, motion, versioning
   verification.md        Static and browser test checklist
   decisions.md           Decisions that should not be accidentally reversed
+  lab-plan.md            Lab, Workshop, Pest Control, and remaining slices
+  faults-and-oracle.md   Fault model, temperament, predictor, and wager
   apparatus.md           Under-table mechanism and component arrangement
   references.md          Survey of codebases, demos, replicas, primary sources
   corpus-notes.md        Architecture notes across the GitHub corpus
@@ -232,6 +232,9 @@ renders web audio, and serves the four-voice demo at
 - [`docs/assets-and-provenance.md`](docs/assets-and-provenance.md) — visual, document, and voice pipelines.
 - [`docs/ui-shell.md`](docs/ui-shell.md) — screen flow, library stack, focus, and motion.
 - [`docs/verification.md`](docs/verification.md) — local verification checklist.
+- [`docs/lab-plan.md`](docs/lab-plan.md) — Lab, Workshop, Pest Control, and remaining slices.
+- [`docs/faults-and-oracle.md`](docs/faults-and-oracle.md) — fault model, temperament, predictor, and wager.
+- [`web/README.md`](web/README.md) — browser modules, build, and screen flow.
 
 ## Design notes
 
@@ -252,10 +255,11 @@ renders web audio, and serves the four-voice demo at
   the built-in `RandomPolicy`; `RunSummary` reports steps, moves, bumps, and
   timeouts.
 
-Current state: the Rust core, WASM wrapper, renderer, library, generated
-documents, card narration, film player, and static Pages deployment are in place.
-The remaining research surface is policy evaluation through `apply(Action)` against
-the historical autopilot.
+Current state: the historical core, WASM wrapper, renderer, library, generated
+documents, card narration, film player, the Workshop, Pest Control, and the
+static Pages deployment are in place. The open research surface is policy
+evaluation and calibration: custom knobs, multi-mouse, variable-size mazes,
+temperament, and calibrated predictions.
 
 See `AGENTS.md` for the handoff map, `docs/references.md` for the source survey,
 and `docs/corpus-notes.md` for the Rust/WASM architecture lineage.

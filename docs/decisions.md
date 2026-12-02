@@ -82,5 +82,13 @@ read the maze, total walls, or future cells. Omniscient policies, when added, ar
 labeled as bounds and are never ranked with sensor-limited policies.
 
 Lab results use a separate storage namespace from historical records. Records
-must not mix. Multi-mouse runs and variable-size mazes are out of scope until a
-later slice; the current Lab is single-mouse on the frozen 5×5 machine.
+must not mix.
+
+The Lab family also includes the `#lab/pest` Pest Control arena and its
+fake-points prediction game. The `pest-1` predictor is a spectator estimate: it
+never receives the run seed, its odds are not presented as calibrated
+probabilities, and the purse lives only in `theseus.lab.purse.v1`. The wager is
+fake points, never money.
+
+Multi-mouse runs and variable-size mazes are out of scope until a later slice;
+the current Lab is single-mouse on the frozen 5×5 machine.

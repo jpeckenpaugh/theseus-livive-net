@@ -1,4 +1,4 @@
-# The Lab: interactive behavioral policy (proposal)
+# The Lab: interactive behavioral policy
 
 Status: **slice 1 implemented; browser destination implemented in slice 2;
 fault/arena scaffold implemented in slice 3; predictor/forecast/wager scaffold

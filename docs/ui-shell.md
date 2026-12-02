@@ -263,9 +263,9 @@ inside the inspector; they are a prediction game, not real-money gambling.
 - `web/lab.css` — Workshop cabinet overrides: blueprint board, maze dial,
   policy cartridge bank, meters, and the `LAB` title-menu tag.
 - `web/pest.css` — Pest Control overrides: arena grid, mini-board cards,
-  fault loadout cards, intensity chips, mode control, scoreboard, and the
-  forecast/purse strip. Scoped to `.screen-pest` and the Workshop's Pest Control
-  entry button.
+  fault loadout cards, intensity chips, mode control, scoreboard, the
+  forecast/purse strip, and the bestiary tooltip. Scoped to `.screen-pest` and
+  the Workshop's Pest Control entry button.
 - `web/library.css`, `web/lab.css`, and `web/pest.css` are loaded after
   `style.css`; overrides rely on that order. `lab.css` styles are scoped to
   `.screen-lab` and `.menu-btn-lab`; `pest.css` styles are scoped to
@@ -282,7 +282,8 @@ growing to content height.
 - In the Workshop, reduced motion also disables the auto loop; Step remains
   available.
 - In Pest Control, reduced motion disables the auto arena loop; Step advances
-  exactly one tick. Mini-boards still redraw after each manual step.
+  exactly one tick. Mini-boards still redraw after each manual step. The
+  bestiary tooltip icon's reveal wiggle is also disabled.
 - Keep the synthetic voice controllable; no autoplay on page load.
 - Film autoplay is allowed only after the user opens the film.
 

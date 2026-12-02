@@ -72,13 +72,14 @@ toolchain is needed in CI. `web/CNAME` points the site at
 
 ```
 BOOT → TITLE/ATTRACT → WATCH or PLAY setup → RUN → PAUSE → RESULTS
+                     ↳ THE WORKSHOP → PEST CONTROL
                      ↳ LIBRARY
                      ↳ SETTINGS
 ```
 
 - **Boot** — short relay/carriage/reed/WASM check.
-- **Title** — a live autopilot attract loop, records line, and five choices:
-  Watch, Play, Library, About, Settings.
+- **Title** — a live autopilot attract loop, records line, and six choices:
+  Watch, Play, The Workshop, Library, About, Settings.
 - **Watch** — a live level select: five historical mazes, each with an animated
   in-card preview of the maze and mouse, plus the historical autopilot or the
   random walker.
@@ -109,6 +110,24 @@ BOOT → TITLE/ATTRACT → WATCH or PLAY setup → RUN → PAUSE → RESULTS
   `#library/doc/<id>/<anchor>`.
 - **Settings** — SFX, music, CRT effect, reduced motion. Preferences persist.
 
+## The Workshop and Pest Control
+
+- **The Workshop** (`#lab`) is a second cabinet over the Rust `LabSession`:
+  four policy cartridges (Relay CW/CCW, Random, Wall-left), a maze dial,
+  Auto/Pause/Step/Restart, HUD, meters, and a blueprint board. `web/lab.js`
+  owns its canvas and timer.
+- **Pest Control** (`#lab/pest`) runs all four policies in lockstep on one maze
+  and one fault timeline. `web/pest.js` owns the arena, nine fault cards,
+  Clean/Shared/Independent modes, solved/looped/exhausted counters, and the
+  forecast/purse strip.
+- Fault cards keep technical labels; a bug button or hover/focus opens a
+  bestiary tooltip with the literal pest and mechanism. This is presentation
+  only; fault ids and the predictor are unchanged.
+- The Forecast panel calls `predict_odds` for the current maze, mode, and
+  faults. The run seed is generated only at Start and stays hidden until the
+  run finishes; the `pest-1` estimates are not calibrated and never see it.
+- `#lab/pest` returns to `#lab`; `#lab` returns to the title.
+
 ## Interaction
 
 - Click a cell to place the mouse.
@@ -129,6 +148,10 @@ BOOT → TITLE/ATTRACT → WATCH or PLAY setup → RUN → PAUSE → RESULTS
 |---|---|
 | `app.js` | boot, router, attract loop, run lifecycle, drawing, simulation UI |
 | `library.js` | source-card library, reader, film player, document reader |
+| `lab.js` | Workshop controller, policy cartridges, blueprint board |
+| `lab.css` | Workshop cabinet overrides |
+| `pest.js` | Pest Control arena, fault loadout, forecast/purse, bestiary tooltips |
+| `pest.css` | Pest Control cabinet overrides |
 | `data/library.json` | 28 cards, 6 sections, images, voice/film metadata |
 | `data/documents.json` | document metadata, TOCs, download paths, sizes |
 | `library/docs/` | generated HTML, Markdown, and reading PDFs |

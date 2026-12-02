@@ -42,21 +42,24 @@ for replay or tabular experiments.
 
 ## WASM bridge
 
-`crates/theseus-wasm/src/lib.rs` wraps the core in a `Session` class:
+`crates/theseus-wasm/src/lib.rs` exposes four surfaces:
 
-- construct from ASCII maze or preset;
-- reset/restart/place mouse/set goal/toggle wall/set memory;
-- step autopilot, random policy, or explicit action;
-- read position, heading, mode, status, counters, memory, walls, observation, and
+- `Session` — the historical machine: construct from ASCII or preset; reset,
+  place, toggle walls, set memory; step autopilot, random, or explicit action;
+  read position, heading, mode, status, counters, memory, walls, observation, and
   masks.
+- `LabSession` — one Workshop board over the restricted `View`.
+- `Arena` — a lockstep fault race over cloned mazes.
+- `predict_odds` / `predictor_info` — the committed `pest-1` forecast.
 
-`web/app.js` imports `Session` and `preset_names` from `web/pkg/theseus_wasm.js`.
-The generated `web/pkg` is committed so Pages needs no Rust toolchain.
+`web/app.js` imports the shell APIs from `web/pkg/theseus_wasm.js`; `web/lab.js`
+and `web/pest.js` use the Lab and Arena classes. The generated `web/pkg` is
+committed so Pages needs no Rust toolchain.
 
 ## Lab crate
 
-`crates/theseus-lab` is the first slice of the interactive workbench. It is a
-normal `std` crate (the core stays `no_std`) with one dependency,
+`crates/theseus-lab` is the interactive workbench crate. It is a normal `std`
+crate (the core stays `no_std`) with one dependency,
 `theseus-sm = { path = "../.." }`.
 
 - `LabSession` owns a `Theseus` plus either the historical driver or a `Brain`.
@@ -87,7 +90,7 @@ The crate is in `default-members`, so bare `cargo test` covers it.
   `steps()`, `moves()`, `bumps()`, `timeouts()`, `unique_cells_visited()`,
   `path_len()`, `policy_name()`, `seed()`, and `actions()`.
 - Free functions `lab_policy_names()` (comma-separated display order) and
-  `lab_policy_label(name)` back the browser policy select.
+  `lab_policy_label(name)` back the browser policy cartridges.
 
 The renderer may read the maze through `cell_walls`; the policy itself still
 only sees the Lab's restricted `View`. The browser Workshop is single-mouse on
@@ -278,13 +281,14 @@ Back/Escape returns to the Workshop (`#lab`), not the title screen.
 | `web/library/downloads/` | archival PDFs under `docs/sources/` | `./scripts/build_docs.py` |
 | `web/library/audio/quotes/` | card text + voice reference | `scripts/build_card_voice.py` |
 | `web/library/*.jpg` | scans, film frames, diagrams, screenshots | documented in `docs/assets-and-provenance.md` |
+| `crates/theseus-lab/src/predictor_weights.rs` | `examples/train_predictor.rs` corpus | `cargo run --release -p theseus-lab --example train_predictor` |
 
 The generated files are committed so GitHub Pages can publish `web/` directly.
 
 ## Versioning
 
 `web/index.html` and `web/app.js` use a shared asset query string such as
-`?v=2026-12-02.20`. Bump it whenever CSS/JS changes so browsers do not serve stale
+`?v=YYYY-MM-DD.N`. Bump it whenever CSS/JS changes so browsers do not serve stale
 shell files. Data JSON requests are fetched with `cache: "no-cache"`; voice and
 image filenames are content-specific.
 
@@ -294,6 +298,8 @@ image filenames are content-specific.
 - Lab crate tests (included in `cargo test` via default members):
   `cargo test -p theseus-lab`
 - Examples: `cargo run --example demo|compare|sweep|lab`
+- Predictor regeneration (offline):
+  `cargo run --release -p theseus-lab --example train_predictor`
 - Static checks: `node --check` (including `web/pest.js`),
   `python3 -m py_compile`, `python3 -m json.tool`
 - Browser verification: `docs/verification.md`
