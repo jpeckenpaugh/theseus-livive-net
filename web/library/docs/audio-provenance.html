@@ -1,0 +1,22 @@
+<h1 id="shannon-reads-shannon-synthetic-voice">Shannon reads Shannon — synthetic voice</h1>
+<p>This is a <strong>synthetic voice reconstruction</strong>, not a recording of Claude Shannon.</p>
+<ul>
+<li><p><strong>Audio:</strong> <code>web/audio/shannon-1951-synthetic-voice.mp3</code> (7:30, mono 24 kHz, 64 kbps)</p></li>
+<li><p><strong>Text:</strong> <code>docs/sources/transcripts/shannon-1951-reading.txt</code> — selected presentation passages from the verified 1951 transcript (printed pp. 173–177 and the vector-field passage on p. 179).</p></li>
+<li><p><strong>Voice reference:</strong> a 10-second excerpt of Shannon speaking in the 1952 Bell Labs film, <code>docs/sources/bell-labs-theseus-1952.mp4</code>, at roughly <code>62.59–72.59</code> seconds. Extract with:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ffmpeg</span> <span class="at">-y</span> <span class="at">-i</span> docs/sources/bell-labs-theseus-1952.mp4 <span class="dt">\</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-ss</span> 62.59 <span class="at">-t</span> 10 <span class="at">-vn</span> <span class="at">-ac</span> 1 <span class="at">-ar</span> 24000 /tmp/shannon_ref.wav</span></code></pre></div></li>
+<li><p><strong>Model:</strong> Chatterbox TTS 0.1.7 (<code>chatterbox-tts</code>), run locally on Apple MPS. Settings: <code>exaggeration 0.45</code>, <code>cfg_weight 0.5</code>, <code>temperature 0.7</code>, <code>seed 42</code>, one seed per sentence chunk.</p></li>
+<li><p><strong>Renderer:</strong> <code>scripts/render_shannon_voice.py</code>, run with the <code>chtbx-livive-net</code> virtualenv. It loads the model once, synthesizes each sentence group, concatenates the takes, normalizes, and appends a synthesized goal bell.</p></li>
+</ul>
+<h2 id="text-normalizations-for-speech">Text normalizations for speech</h2>
+<p>The reading text preserves the transcription, with a few TTS-friendly changes:</p>
+<ul>
+<li><code>5 x 5</code> → “five by five”</li>
+<li><code>90°</code> → “90 degrees”</li>
+<li><code>Figure 8</code> → “Figure eight”</li>
+<li><code>to-that</code> → “to that” (the printed compositor error)</li>
+</ul>
+<p>The full transcript remains unchanged in <code>shannon-1951-presentation-of-a-maze-solving-machine.md</code>.</p>
+<h2 id="ethical-note">Ethical note</h2>
+<p>The voice is inferred from a short archival sample. Do not present the output as an actual Shannon recording. The audio is a research/demo artifact for the Theseus project; the underlying 1951 text and 1952 film remain the primary sources.</p>

@@ -1,0 +1,484 @@
+{
+  "generated": "2026-12-02",
+  "documents": [
+    {
+      "id": "apparatus",
+      "title": "Under the table: the Theseus apparatus",
+      "description": "The carriage, electromagnet, motors, reed switches, relay banks, and power supply beneath the 5×5 maze.",
+      "source": "docs/apparatus.md",
+      "sourceUrl": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/apparatus.md",
+      "citation": "Theseus project, apparatus notes",
+      "rights": "Project documentation",
+      "html": "library/docs/apparatus.html",
+      "markdown": "library/docs/apparatus.md",
+      "pdf": "library/docs/apparatus.pdf",
+      "originalPdf": null,
+      "markdownBytes": 5584,
+      "pdfBytes": 78023,
+      "originalPdfBytes": null,
+      "toc": [
+        {
+          "level": 1,
+          "id": "under-the-table-the-theseus-apparatus",
+          "title": "Under the table: the Theseus apparatus"
+        },
+        {
+          "level": 2,
+          "id": "cross-section",
+          "title": "Cross-section"
+        },
+        {
+          "level": 2,
+          "id": "components",
+          "title": "Components"
+        },
+        {
+          "level": 2,
+          "id": "a-move-step-by-step",
+          "title": "A move, step by step"
+        },
+        {
+          "level": 2,
+          "id": "two-machines-easy-to-conflate",
+          "title": "Two machines, easy to conflate"
+        },
+        {
+          "level": 2,
+          "id": "where-this-is-implemented-in-the-demo",
+          "title": "Where this is implemented in the demo"
+        },
+        {
+          "level": 2,
+          "id": "sources",
+          "title": "Sources"
+        }
+      ]
+    },
+    {
+      "id": "shannon-1951",
+      "title": "Presentation of a Maze-Solving Machine",
+      "description": "Verified transcript of Shannon's 1951 Macy Conference talk and the full question-and-answer session, printed pages 173–180.",
+      "source": "docs/sources/transcripts/shannon-1951-presentation-of-a-maze-solving-machine.md",
+      "sourceUrl": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/sources/transcripts/shannon-1951-presentation-of-a-maze-solving-machine.md",
+      "citation": "Claude Shannon, “Presentation of a Maze-Solving Machine,” Macy Conference 1951, printed pp. 173–180.",
+      "rights": "Original scan: third-party archival material. Transcript: project documentation.",
+      "html": "library/docs/shannon-1951.html",
+      "markdown": "library/docs/shannon-1951.md",
+      "pdf": "library/docs/shannon-1951.pdf",
+      "originalPdf": "library/downloads/shannon-1951-original.pdf",
+      "markdownBytes": 21723,
+      "pdfBytes": 107432,
+      "originalPdfBytes": 3119338,
+      "toc": [
+        {
+          "level": 1,
+          "id": "presentation-of-a-maze-solving-machine",
+          "title": "Presentation of a Maze-Solving Machine"
+        },
+        {
+          "level": 2,
+          "id": "page-1-volume-cover",
+          "title": "Page 1 — Volume cover"
+        },
+        {
+          "level": 2,
+          "id": "page-2-table-of-contents",
+          "title": "Page 2 — Table of contents"
+        },
+        {
+          "level": 2,
+          "id": "page-3-printed-page-173",
+          "title": "Page 3 — Printed page 173"
+        },
+        {
+          "level": 2,
+          "id": "page-4-printed-page-174",
+          "title": "Page 4 — Printed page 174"
+        },
+        {
+          "level": 2,
+          "id": "page-5-printed-page-175",
+          "title": "Page 5 — Printed page 175"
+        },
+        {
+          "level": 2,
+          "id": "page-6-printed-page-176",
+          "title": "Page 6 — Printed page 176"
+        },
+        {
+          "level": 2,
+          "id": "page-7-printed-page-177",
+          "title": "Page 7 — Printed page 177"
+        },
+        {
+          "level": 2,
+          "id": "page-8-printed-page-178",
+          "title": "Page 8 — Printed page 178"
+        },
+        {
+          "level": 2,
+          "id": "page-9-printed-page-179",
+          "title": "Page 9 — Printed page 179"
+        },
+        {
+          "level": 2,
+          "id": "page-10-printed-page-180",
+          "title": "Page 10 — Printed page 180"
+        }
+      ]
+    },
+    {
+      "id": "popular-science-1952",
+      "title": "This Mouse Is Smarter Than You Are",
+      "description": "Verified transcript of John Pfeiffer's March 1952 Popular Science article, printed pages 99–101.",
+      "source": "docs/sources/transcripts/popular-science-1952-this-mouse-is-smarter-than-you-are.md",
+      "sourceUrl": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/sources/transcripts/popular-science-1952-this-mouse-is-smarter-than-you-are.md",
+      "citation": "John Pfeiffer, “This Mouse Is Smarter Than You Are,” Popular Science, March 1952, pp. 99–101.",
+      "rights": "Original scan: third-party archival material. Transcript: project documentation.",
+      "html": "library/docs/popular-science-1952.html",
+      "markdown": "library/docs/popular-science-1952.md",
+      "pdf": "library/docs/popular-science-1952.pdf",
+      "originalPdf": "library/downloads/popular-science-1952-original.pdf",
+      "markdownBytes": 7062,
+      "pdfBytes": 56258,
+      "originalPdfBytes": 2226323,
+      "toc": [
+        {
+          "level": 2,
+          "id": "page-1-printed-page-99",
+          "title": "Page 1 — Printed page 99"
+        },
+        {
+          "level": 1,
+          "id": "this-mouse-is-smarter-than-you-are",
+          "title": "This Mouse Is Smarter Than You Are"
+        },
+        {
+          "level": 2,
+          "id": "page-2-printed-page-100",
+          "title": "Page 2 — Printed page 100"
+        },
+        {
+          "level": 3,
+          "id": "mouse-uses-its-head",
+          "title": "Mouse Uses Its Head"
+        },
+        {
+          "level": 3,
+          "id": "magnet-does-the-trick",
+          "title": "Magnet Does the Trick"
+        },
+        {
+          "level": 3,
+          "id": "chess-player-is-next",
+          "title": "Chess Player Is Next"
+        },
+        {
+          "level": 2,
+          "id": "page-3-printed-page-101",
+          "title": "Page 3 — Printed page 101"
+        }
+      ]
+    },
+    {
+      "id": "references",
+      "title": "Reference collection",
+      "description": "Survey of codebases, demos, replicas, primary sources, and the simulation specification.",
+      "source": "docs/references.md",
+      "sourceUrl": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/references.md",
+      "citation": "Theseus project, reference survey",
+      "rights": "Project documentation",
+      "html": "library/docs/references.html",
+      "markdown": "library/docs/references.md",
+      "pdf": "library/docs/references.pdf",
+      "originalPdf": null,
+      "markdownBytes": 8411,
+      "pdfBytes": 115293,
+      "originalPdfBytes": null,
+      "toc": [
+        {
+          "level": 1,
+          "id": "theseus-shannons-maze-solving-mouse-reference-collection",
+          "title": "Theseus (Shannon’s Maze-Solving Mouse) — Reference Collection"
+        },
+        {
+          "level": 2,
+          "id": "code-repositories",
+          "title": "1. Code repositories"
+        },
+        {
+          "level": 3,
+          "id": "closest-to-the-real-machine",
+          "title": "Closest to the real machine"
+        },
+        {
+          "level": 3,
+          "id": "playable-educational-less-faithful",
+          "title": "Playable / educational (less faithful)"
+        },
+        {
+          "level": 3,
+          "id": "tangential-incomplete",
+          "title": "Tangential / incomplete"
+        },
+        {
+          "level": 2,
+          "id": "primary-sources",
+          "title": "2. Primary sources"
+        },
+        {
+          "level": 2,
+          "id": "hardware-replicas",
+          "title": "3. Hardware replicas"
+        },
+        {
+          "level": 2,
+          "id": "simulation-spec-from-primary-sources",
+          "title": "4. Simulation spec (from primary sources)"
+        },
+        {
+          "level": 3,
+          "id": "maze",
+          "title": "Maze"
+        },
+        {
+          "level": 3,
+          "id": "memory",
+          "title": "Memory"
+        },
+        {
+          "level": 3,
+          "id": "exploration-rule",
+          "title": "Exploration rule"
+        },
+        {
+          "level": 3,
+          "id": "goal-rule",
+          "title": "Goal rule"
+        },
+        {
+          "level": 3,
+          "id": "forgetting-relearning",
+          "title": "Forgetting / relearning"
+        },
+        {
+          "level": 3,
+          "id": "timing",
+          "title": "Timing"
+        },
+        {
+          "level": 3,
+          "id": "minimal-pseudocode",
+          "title": "Minimal pseudocode"
+        },
+        {
+          "level": 2,
+          "id": "recommended-build-path",
+          "title": "5. Recommended build path"
+        },
+        {
+          "level": 2,
+          "id": "dead-unreliable-links",
+          "title": "6. Dead / unreliable links"
+        }
+      ]
+    },
+    {
+      "id": "corpus-notes",
+      "title": "Corpus notes",
+      "description": "Architecture notes across the GitHub corpus: the mine-sm lineage, wasm-fb, cc-livive, and adjacent projects.",
+      "source": "docs/corpus-notes.md",
+      "sourceUrl": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/corpus-notes.md",
+      "citation": "Theseus project, corpus notes",
+      "rights": "Project documentation",
+      "html": "library/docs/corpus-notes.html",
+      "markdown": "library/docs/corpus-notes.md",
+      "pdf": "library/docs/corpus-notes.pdf",
+      "originalPdf": null,
+      "markdownBytes": 7696,
+      "pdfBytes": 116260,
+      "originalPdfBytes": null,
+      "toc": [
+        {
+          "level": 1,
+          "id": "corpus-notes-reusable-pieces-for-theseus",
+          "title": "Corpus notes — reusable pieces for Theseus"
+        },
+        {
+          "level": 2,
+          "id": "the-relevant-lineage",
+          "title": "The relevant lineage"
+        },
+        {
+          "level": 3,
+          "id": "mines-sm-closest-template-repo-48",
+          "title": "1. mines-sm — closest template (repo #48)"
+        },
+        {
+          "level": 3,
+          "id": "cc-livive-net-workspacewasm-reference-repo-62",
+          "title": "2. cc-livive-net — workspace/WASM reference (repo #62)"
+        },
+        {
+          "level": 3,
+          "id": "wasm-fb-livive-net-likely-deployment-target-repo-69",
+          "title": "3. wasm-fb-livive-net — likely deployment target (repo #69)"
+        },
+        {
+          "level": 3,
+          "id": "loombench-livive-net-direct-theseus-material-not-in-the-nov-30-index",
+          "title": "4. loombench-livive-net — direct Theseus material (not in the Nov 30 index)"
+        },
+        {
+          "level": 3,
+          "id": "adjacent-projects",
+          "title": "5. Adjacent projects"
+        },
+        {
+          "level": 2,
+          "id": "recommended-shape",
+          "title": "Recommended shape"
+        },
+        {
+          "level": 2,
+          "id": "test-plan-borrowed-from-the-corpus",
+          "title": "Test plan borrowed from the corpus"
+        }
+      ]
+    },
+    {
+      "id": "sources",
+      "title": "Source provenance",
+      "description": "Original URLs, checksums, and provenance for the mirrored papers, film, articles, and scans.",
+      "source": "docs/sources/SOURCES.md",
+      "sourceUrl": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/sources/SOURCES.md",
+      "citation": "Theseus project, source provenance",
+      "rights": "Project documentation",
+      "html": "library/docs/sources.html",
+      "markdown": "library/docs/sources.md",
+      "pdf": "library/docs/sources.pdf",
+      "originalPdf": null,
+      "markdownBytes": 4780,
+      "pdfBytes": 80134,
+      "originalPdfBytes": null,
+      "toc": [
+        {
+          "level": 1,
+          "id": "source-provenance",
+          "title": "Source provenance"
+        },
+        {
+          "level": 2,
+          "id": "documents",
+          "title": "Documents"
+        },
+        {
+          "level": 2,
+          "id": "transcriptions",
+          "title": "Transcriptions"
+        },
+        {
+          "level": 2,
+          "id": "images-docssourcesimages",
+          "title": "Images (docs/sources/images/)"
+        },
+        {
+          "level": 2,
+          "id": "other-references-not-mirrored-to-disk",
+          "title": "Other references (not mirrored to disk)"
+        }
+      ]
+    },
+    {
+      "id": "audio-provenance",
+      "title": "Synthetic voice provenance",
+      "description": "How the synthetic “Shannon reads Shannon” track was made, its reference clip, settings, and ethical note.",
+      "source": "docs/sources/transcripts/audio/README.md",
+      "sourceUrl": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/sources/transcripts/audio/README.md",
+      "citation": "Theseus project, audio provenance",
+      "rights": "Project documentation",
+      "html": "library/docs/audio-provenance.html",
+      "markdown": "library/docs/audio-provenance.md",
+      "pdf": "library/docs/audio-provenance.pdf",
+      "originalPdf": null,
+      "markdownBytes": 1795,
+      "pdfBytes": 45832,
+      "originalPdfBytes": null,
+      "toc": [
+        {
+          "level": 1,
+          "id": "shannon-reads-shannon-synthetic-voice",
+          "title": "Shannon reads Shannon — synthetic voice"
+        },
+        {
+          "level": 2,
+          "id": "text-normalizations-for-speech",
+          "title": "Text normalizations for speech"
+        },
+        {
+          "level": 2,
+          "id": "ethical-note",
+          "title": "Ethical note"
+        }
+      ]
+    },
+    {
+      "id": "project-readme",
+      "title": "Theseus project README",
+      "description": "The Rust core, WASM wrapper, browser shell, test suites, and project structure.",
+      "source": "README.md",
+      "sourceUrl": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/README.md",
+      "citation": "Theseus project, README",
+      "rights": "Project documentation",
+      "html": "library/docs/project-readme.html",
+      "markdown": "library/docs/project-readme.md",
+      "pdf": "library/docs/project-readme.pdf",
+      "originalPdf": null,
+      "markdownBytes": 7656,
+      "pdfBytes": 95444,
+      "originalPdfBytes": null,
+      "toc": [
+        {
+          "level": 1,
+          "id": "theseus-mighty-mouse",
+          "title": "Theseus (Mighty Mouse)"
+        },
+        {
+          "level": 2,
+          "id": "simulation-core-theseus-sm",
+          "title": "Simulation core (theseus-sm)"
+        },
+        {
+          "level": 2,
+          "id": "browser-demo",
+          "title": "Browser demo"
+        },
+        {
+          "level": 3,
+          "id": "deployment",
+          "title": "Deployment"
+        },
+        {
+          "level": 2,
+          "id": "policy-comparison",
+          "title": "Policy comparison"
+        },
+        {
+          "level": 2,
+          "id": "layout",
+          "title": "Layout"
+        },
+        {
+          "level": 2,
+          "id": "submodules",
+          "title": "Submodules"
+        },
+        {
+          "level": 2,
+          "id": "design-notes",
+          "title": "Design notes"
+        }
+      ]
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 // No framework, no build step. All card text is inserted with textContent.
 
 const LIBRARY_DATA_URL = new URL("./data/library.json", import.meta.url);
+const DOCUMENTS_DATA_URL = new URL("./data/documents.json", import.meta.url);
 
 const KIND_LABELS = {
   primary: "Primary",
@@ -174,12 +175,13 @@ function buildCard(card, sectionTitle, onOpen) {
   return button;
 }
 
-function buildLibrary(data, onClose, { signal } = {}) {
+function buildLibrary(data, onClose, { signal, documents = [] } = {}) {
   const sections = data.sections;
   const cards = data.cards;
   const sectionTitleById = new Map(sections.map((section) => [section.id, section.title]));
   const knownSections = new Set(sectionTitleById.keys());
   const cardById = new Map(cards.map((card) => [card.id, card]));
+  const docsById = new Map(documents.map((document) => [document.id, document]));
 
   const library = el("div", "library");
   library.setAttribute("role", "region");
@@ -454,14 +456,30 @@ function buildLibrary(data, onClose, { signal } = {}) {
       .map((entry) => entry.candidate);
   }
 
-  function hashCardId() {
-    const match = window.location.hash.match(/^#library\/(.+)$/);
-    if (!match) return null;
+  function decodePart(value) {
     try {
-      return decodeURIComponent(match[1]);
+      return decodeURIComponent(value);
     } catch {
-      return match[1];
+      return value;
     }
+  }
+
+  function parseRoute() {
+    const raw = window.location.hash;
+    if (!raw.startsWith("#library/")) return null;
+    const rest = raw.slice("#library/".length);
+    if (rest.startsWith("doc/")) {
+      const parts = rest.slice(4).split("/");
+      const id = decodePart(parts.shift() || "");
+      if (!id) return null;
+      return {
+        type: "doc",
+        id,
+        anchor: parts.length ? decodePart(parts.join("/")) : null,
+      };
+    }
+    if (!rest) return null;
+    return { type: "card", id: decodePart(rest.split("/")[0]) };
   }
 
   function setHash(cardId, replace) {
@@ -477,6 +495,17 @@ function buildLibrary(data, onClose, { signal } = {}) {
           window.location.pathname + window.location.search
         );
       }
+    } catch {
+      /* file:// or restricted history */
+    }
+  }
+
+  function setDocHash(docId, anchor, replace) {
+    try {
+      const base = `#library/doc/${encodeURIComponent(docId)}`;
+      const hash = anchor ? `${base}/${encodeURIComponent(anchor)}` : base;
+      if (replace) history.replaceState({ libraryDoc: docId, anchor }, "", hash);
+      else history.pushState({ libraryDoc: docId, anchor }, "", hash);
     } catch {
       /* file:// or restricted history */
     }
@@ -501,6 +530,13 @@ function buildLibrary(data, onClose, { signal } = {}) {
   let readerRail = null;
   let readerRailLabel = null;
   let lastTrigger = null;
+  let docView = null;
+  let docContent = null;
+  let docToc = null;
+  let docTitle = null;
+  let docEyebrow = null;
+  let docDownloadMenu = null;
+  let docContext = null;
 
   function createDialog() {
     const modal = document.createElement("dialog");
@@ -733,6 +769,19 @@ function buildLibrary(data, onClose, { signal } = {}) {
       const links = el("div", "lib-detail-links");
       links.setAttribute("aria-label", "Further reading");
       card.links.forEach((link) => {
+        if (link.doc) {
+          if (!docsById.has(link.doc)) return;
+          const button = el("button", "lib-detail-link lib-detail-link--doc", link.label);
+          button.type = "button";
+          button.addEventListener("click", () =>
+            openDocument(link.doc, link.anchor, card.id)
+          );
+          const arrow = el("span", "lib-link-arrow", "→");
+          arrow.setAttribute("aria-hidden", "true");
+          button.append(arrow);
+          links.append(button);
+          return;
+        }
         const anchor = el("a", "lib-detail-link", link.label);
         anchor.href = link.href;
         if (/^https?:/i.test(link.href)) {
@@ -881,14 +930,228 @@ function buildLibrary(data, onClose, { signal } = {}) {
     reader = null;
   }
 
-  function onPopState() {
-    if (!dialog?.open) return;
-    const id = hashCardId();
-    if (!id || !cardById.has(id)) {
-      closeDetail({ history: false });
+  function formatBytes(bytes) {
+    if (!bytes || bytes < 0) return "";
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  let docLoadToken = 0;
+
+  function buildDocView() {
+    const view = el("div", "lib-doc-view");
+    view.hidden = true;
+
+    const bar = el("header", "lib-doc-bar");
+    const back = el("button", "lib-doc-back", "← Back");
+    back.type = "button";
+    back.addEventListener("click", () => closeDocument());
+
+    const head = el("div", "lib-doc-head");
+    const eyebrow = el("span", "lib-doc-eyebrow");
+    const title = el("h2", "lib-doc-title");
+    head.append(eyebrow, title);
+
+    const actions = el("div", "lib-doc-actions");
+    const download = el("details", "lib-download");
+    const summary = el("summary", "lib-download-summary", "Download");
+    const menu = el("div", "lib-download-menu");
+    download.append(summary, menu);
+    actions.append(download);
+
+    bar.append(back, head, actions);
+
+    const body = el("div", "lib-doc-body");
+    const toc = el("aside", "lib-doc-toc");
+    const tocTitle = el("span", "lib-doc-toc-title", "Contents");
+    const nav = el("nav", "lib-doc-toc-nav");
+    toc.append(tocTitle, nav);
+    const content = el("article", "lib-doc-content");
+    body.append(toc, content);
+
+    view.append(bar, body);
+    library.append(view);
+
+    docView = view;
+    docContent = content;
+    docToc = nav;
+    docTitle = title;
+    docEyebrow = eyebrow;
+    docDownloadMenu = menu;
+  }
+
+  function downloadLink(label, href, bytes, note) {
+    const anchor = el("a", "lib-download-link");
+    anchor.href = href;
+    anchor.download = "";
+    anchor.append(el("span", "lib-download-label", label));
+    if (note) anchor.append(el("span", "lib-download-note", note));
+    const size = formatBytes(bytes);
+    if (size) anchor.append(el("span", "lib-download-size", size));
+    return anchor;
+  }
+
+  function renderDocChrome(doc) {
+    docTitle.textContent = doc.title;
+    docEyebrow.textContent = doc.citation || "Archive document";
+
+    docToc.replaceChildren();
+    (doc.toc || []).forEach((entry) => {
+      const button = el(
+        "button",
+        `lib-doc-toc-link lib-doc-toc-link--${entry.level}`
+      );
+      button.type = "button";
+      button.textContent = entry.title;
+      button.addEventListener("click", () => {
+        scrollToDocAnchor(entry.id);
+        setDocHash(doc.id, entry.id, true);
+      });
+      docToc.append(button);
+    });
+
+    docDownloadMenu.replaceChildren();
+    docDownloadMenu.append(
+      downloadLink("Markdown", doc.markdown, doc.markdownBytes, ".md")
+    );
+    docDownloadMenu.append(
+      downloadLink("Reading PDF", doc.pdf, doc.pdfBytes, "generated")
+    );
+    if (doc.originalPdf) {
+      docDownloadMenu.append(
+        downloadLink(
+          "Original scan",
+          doc.originalPdf,
+          doc.originalPdfBytes,
+          "archival PDF"
+        )
+      );
+    }
+    if (doc.sourceUrl) {
+      const source = el("a", "lib-download-link lib-download-link--source");
+      source.href = doc.sourceUrl;
+      source.target = "_blank";
+      source.rel = "noopener noreferrer";
+      source.append(el("span", "lib-download-label", "Source on GitHub"));
+      source.append(el("span", "lib-download-note", "↗"));
+      docDownloadMenu.append(source);
+    }
+    if (doc.rights) {
+      docDownloadMenu.append(el("p", "lib-download-rights", doc.rights));
+    }
+  }
+
+  function scrollToDocAnchor(anchor) {
+    if (!docContent) return;
+    const id = anchor || docContent.querySelector("h1, h2")?.id;
+    if (!id) {
+      docContent.scrollTop = 0;
       return;
     }
-    goTo(id);
+    let target = null;
+    try {
+      target = docContent.querySelector(`[id="${CSS.escape(id)}"]`);
+    } catch {
+      target = docContent.querySelector(`#${id}`);
+    }
+    if (!target) {
+      docContent.scrollTop = 0;
+      return;
+    }
+    target.scrollIntoView({ block: "start", behavior: "smooth" });
+    target.classList.add("is-cited");
+    window.setTimeout(() => target.classList.remove("is-cited"), 2400);
+  }
+
+  async function openDocument(docId, anchor, cardId, options = {}) {
+    const doc = docsById.get(docId);
+    if (!doc) return;
+
+    if (dialog?.open) {
+      dialog.close();
+      reader = null;
+    }
+    if (!docView) buildDocView();
+
+    docContext = {
+      doc,
+      cardId: cardId || docContext?.cardId || null,
+    };
+    library.classList.add("is-doc");
+    docView.hidden = false;
+    const back = docView.querySelector(".lib-doc-back");
+    if (back) {
+      back.textContent = docContext.cardId
+        ? "← Back to card"
+        : "← Back to library";
+    }
+    renderDocChrome(doc);
+
+    const token = ++docLoadToken;
+    if (docContent.dataset.docId !== doc.id) {
+      docContent.dataset.docId = doc.id;
+      docContent.setAttribute("aria-busy", "true");
+      docContent.innerHTML = '<p class="lib-doc-loading">Opening the document…</p>';
+      try {
+        const response = await fetch(doc.html, { cache: "no-cache" });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const fragment = await response.text();
+        if (token !== docLoadToken) return;
+        docContent.innerHTML = fragment;
+      } catch (error) {
+        if (token !== docLoadToken) return;
+        docContent.innerHTML =
+          '<p class="lib-doc-error">The document could not be loaded.</p>' +
+          `<p><a href="${doc.pdf}" download>Download the reading PDF</a></p>`;
+      } finally {
+        if (token === docLoadToken) {
+          docContent.setAttribute("aria-busy", "false");
+        }
+      }
+    }
+
+    scrollToDocAnchor(anchor);
+    const target = options.history === false ? true : false;
+    setDocHash(doc.id, anchor, target);
+    requestAnimationFrame(() => {
+      docView?.querySelector(".lib-doc-back")?.focus({ preventScroll: true });
+    });
+  }
+
+  function closeDocument({ history: updateHistory = true, reopenCard = true } = {}) {
+    if (!docView) return;
+    if (updateHistory) {
+      if (window.location.hash.startsWith("#library/doc/")) setHash(null, true);
+      else if (docContext?.cardId) setHash(docContext.cardId, true);
+    }
+    docView.hidden = true;
+    library.classList.remove("is-doc");
+    const cardId = docContext?.cardId;
+    docContext = null;
+    if (reopenCard && cardId && cardById.has(cardId)) {
+      const card = cardById.get(cardId);
+      openDetail(card, null, null, { history: false });
+      setHash(card.id, true);
+    }
+  }
+
+  function onPopState() {
+    const route = parseRoute();
+    if (route?.type === "doc") {
+      openDocument(route.id, route.anchor, null, { history: false });
+      return;
+    }
+    if (route?.type === "card") {
+      closeDocument({ history: false, reopenCard: false });
+      const card = cardById.get(route.id);
+      if (card) openDetail(card, null, null, { history: false });
+      return;
+    }
+    closeDocument({ history: false, reopenCard: false });
+    closeDetail({ history: false });
   }
 
   applyFilters();
@@ -897,14 +1160,24 @@ function buildLibrary(data, onClose, { signal } = {}) {
     window.addEventListener("popstate", onPopState, { signal });
   }
 
-  const initialCardId = hashCardId();
-  const initialCard = initialCardId ? cardById.get(initialCardId) : null;
-  if (initialCard) {
+  const initialRoute = parseRoute();
+  if (initialRoute?.type === "doc" && docsById.has(initialRoute.id)) {
     requestAnimationFrame(() => {
       if (library.isConnected) {
-        openDetail(initialCard, null, null, { history: false });
+        openDocument(initialRoute.id, initialRoute.anchor, null, {
+          history: false,
+        });
       }
     });
+  } else if (initialRoute?.type === "card") {
+    const initialCard = cardById.get(initialRoute.id);
+    if (initialCard) {
+      requestAnimationFrame(() => {
+        if (library.isConnected) {
+          openDetail(initialCard, null, null, { history: false });
+        }
+      });
+    }
   }
 
   return library;
@@ -938,16 +1211,26 @@ export async function mountLibrary(root, { onClose } = {}) {
   );
 
   try {
-    const response = await fetch(LIBRARY_DATA_URL, { cache: "no-cache" });
+    const [response, docsResponse] = await Promise.all([
+      fetch(LIBRARY_DATA_URL, { cache: "no-cache" }),
+      fetch(DOCUMENTS_DATA_URL, { cache: "no-cache" }),
+    ]);
     if (!response.ok) {
       throw new Error(`The library catalogue could not be loaded (HTTP ${response.status}).`);
     }
     const data = await response.json();
+    let documents = [];
+    if (docsResponse.ok) {
+      const payload = await docsResponse.json();
+      if (payload && Array.isArray(payload.documents)) documents = payload.documents;
+    }
     if (mountTokens.get(root) !== token) return;
     if (!data || !Array.isArray(data.sections) || !Array.isArray(data.cards)) {
       throw new Error("The library catalogue is malformed.");
     }
-    root.replaceChildren(buildLibrary(data, onClose, { signal: controller.signal }));
+    root.replaceChildren(
+      buildLibrary(data, onClose, { signal: controller.signal, documents })
+    );
     requestAnimationFrame(() => {
       if (root.isConnected && mountTokens.get(root) === token) {
         root.querySelector(".lib-title")?.focus({ preventScroll: true });

@@ -1,0 +1,178 @@
+<h1 id="theseus-shannons-maze-solving-mouse-reference-collection">Theseus (Shannon’s Maze-Solving Mouse) — Reference Collection</h1>
+<p>Collected 2026-12-02. Target: build a simple simulation of Claude Shannon’s 1950 relay-based maze-solving mouse (“Theseus”, later nicknamed “Mighty Mouse”).</p>
+<blockquote>
+<p>Scope note: Shannon’s original was relay hardware, so there is no canonical software repo. The projects below range from near-faithful reimplementations by the builder of the HNF museum replica to polished but historically loose demos.</p>
+</blockquote>
+<h2 id="code-repositories">1. Code repositories</h2>
+<h3 id="closest-to-the-real-machine">Closest to the real machine</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Repo</th>
+<th>Lang / License</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/raigl/TheseusSimProcessing">raigl/TheseusSimProcessing</a></td>
+<td>Processing (Java), Unlicense</td>
+<td>2D simulator of the 5x5 maze, editable fences, movable goal, per-cell last-exit arrows, explore/goal modes, save/load. Includes maze layouts transcribed from the Bell Labs film. <strong>Best algorithmic base.</strong></td>
+</tr>
+<tr>
+<td><a href="https://github.com/raigl/TheseusSoftware">raigl/TheseusSoftware</a></td>
+<td>C++/Arduino, no license</td>
+<td>Firmware for the HNF museum replica. <code>MasterControl.ino</code> holds the exact state machine: entrance lock, 24-field goal-mode abort, multi-cell goal moves. <strong>Best behavioral reference.</strong></td>
+</tr>
+<tr>
+<td><a href="https://github.com/rupello/theseus">rupello/theseus</a> (<a href="https://rupello.github.io/theseus/">demo</a>)</td>
+<td>JavaScript/Three.js, no license</td>
+<td>Polished 3D browser reconstruction: editable 5x5 walls, relay memory, relay rack and ladder. AI-generated, simplified rules; use for UI/visual inspiration only.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="playable-educational-less-faithful">Playable / educational (less faithful)</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Repo</th>
+<th>Lang / License</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/NullLabTests/theseus-maze">NullLabTests/theseus-maze</a></td>
+<td>HTML/JS, no license</td>
+<td>Single-file canvas sim, explore + 2nd-run modes, arbitrary maze sizes. DFS stack, not relay memory.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/gbacon/theseus-rs">gbacon/theseus-rs</a> (<a href="https://gbacon.github.io/theseus-rs/">demo</a>)</td>
+<td>Rust/WASM, MIT</td>
+<td>Q-learning demo, not Shannon’s algorithm. Good as a “then vs now” contrast.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/aemkei/theseus">aemkei/theseus</a> (<a href="https://aem1k.com/theseus/">demo</a>)</td>
+<td>JS, no license</td>
+<td>256-byte maze generator/solver homage. Not a learning simulation.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="tangential-incomplete">Tangential / incomplete</h3>
+<ul>
+<li><a href="https://github.com/jblevoy/MazeBot">jblevoy/MazeBot</a> — Python, MIT; CoreXY CNC probe over 11x11 maze, electrical wall sensing.</li>
+<li><a href="https://github.com/ger-unicamp/MazeSolver-Shannon">ger-unicamp/MazeSolver-Shannon</a> — C; Pololu 3pi robot with wall memory.</li>
+<li><a href="https://github.com/mrsofia/shannons-mouse">mrsofia/shannons-mouse</a> — JS; incomplete.</li>
+<li><a href="https://github.com/FranciscoCalatrava/Theseus_Mouse">FranciscoCalatrava/Theseus_Mouse</a> — Python DFS animation; name only.</li>
+<li><a href="https://github.com/opedrorendeiro/shannons-mouse">opedrorendeiro/shannons-mouse</a> — C++; incomplete.</li>
+<li><code>FrankQixiangGao/Shannon_mouse</code> — empty repo.</li>
+</ul>
+<p>No GitLab/Codeberg implementations found; ecosystem appears GitHub-only.</p>
+<h2 id="primary-sources">2. Primary sources</h2>
+<ul>
+<li><strong>Shannon, “Presentation of a Maze-Solving Machine”</strong> (1951 Macy Conference, pub. 1952). PDF: https://cyberneticzoo.com/wp-content/uploads/2009/12/ShannonsMaze51.pdf Local scan: <code>docs/sources/Shannon-1951-Presentation-of-a-Maze-Solving-Machine.pdf</code>; searchable transcription: <code>docs/sources/transcripts/shannon-1951-presentation-of-a-maze-solving-machine.md</code>. Key detail: ~75 relays; two relays per square storing last exit direction; exploration starts by rotating from the stored direction and skipping the entrance direction; goal mode follows memory directly; fallback to exploration after 24 moves without reaching the goal; no randomness.</li>
+<li><strong>Popular Science, March 1952</strong> — John Pfeiffer, “This Mouse Is Smarter Than You Are.” Local scan: <code>docs/sources/Shannon-Maze-Popular-Science-Mar-1952.pdf</code>; searchable transcription: <code>docs/sources/transcripts/popular-science-1952-this-mouse-is-smarter-than-you-are.md</code>.</li>
+<li><strong>Bell Labs film (1952)</strong> — https://archive.org/details/1952-claude-shannon-theseus-bell-labs and https://www.youtube.com/watch?v=_9_AEVQ_p74</li>
+<li><strong>MIT Technology Review, “Mighty mouse”</strong> (2018) — https://www.technologyreview.com/2018/12/19/138508/mighty-mouse/</li>
+<li><strong>Electrical Engineering, July 1952</strong> (reproduced on Cyberneticzoo): 2-inch bar magnet mouse, 40 wall slots, 40 programming + 50 memory relays, first learn ~1-2 min, solved run 12-15 s, “more than a million million” mazes. Archived: http://web.archive.org/web/20260602075607/https://cyberneticzoo.com/mazesolvers/1952-%e2%80%93-theseus-maze-solving-mouse-%e2%80%93-claude-shannon-american/</li>
+<li><strong>MIT Museum object 2007.030.001</strong> (the original, date made 1952) — archived: http://web.archive.org/web/20241226161132/https://mitmuseum.mit.edu/collections/object/2007.030.001</li>
+<li><strong>Shannon Collected Papers</strong> — https://archive.org/details/claude-shannon-collected-papers</li>
+</ul>
+<h2 id="hardware-replicas">3. Hardware replicas</h2>
+<ul>
+<li><strong>HNF Paderborn replica</strong> — https://www.hnf.de/en/permanent-exhibition/exhibition-areas/everything-goes-digital/man-robots-living-with-artificial-intelligence-and-robotics/replica-of-theseus.html Built by Rainer Glaschick (concept/software), Gregor Golombek (electronics), Volker Morawe (mechanics); three Arduinos instead of relays.</li>
+<li><strong>historyof.ai wall piece</strong> (2019) — https://historyof.ai/shannon/ Art/display replica with 3D-printed mouse and vintage telephone relays.</li>
+</ul>
+<h2 id="simulation-spec-from-primary-sources">4. Simulation spec (from primary sources)</h2>
+<h3 id="maze">Maze</h3>
+<ul>
+<li>5x5 cells; reconfigurable walls; goal in any cell; loops allowed.</li>
+<li>Original had ~40 wall slots.</li>
+</ul>
+<h3 id="memory">Memory</h3>
+<ul>
+<li>One 2-bit direction (N/E/S/W) per cell = direction the mouse last exited.</li>
+<li>No separate wall bitmask; wall contacts are encoded by changing the exit direction.</li>
+<li>Initial values are arbitrary; HNF firmware starts East, other sims start North.</li>
+</ul>
+<h3 id="exploration-rule">Exploration rule</h3>
+<ol type="1">
+<li>Read stored direction <code>D</code>.</li>
+<li>First candidate = rotate 90 degrees from <code>D</code>.</li>
+<li>If candidate equals the direction just entered from, rotate once more (skip immediate backtrack).</li>
+<li>If blocked, rotate 90 degrees and retry; write each failed direction back.</li>
+<li>Write chosen exit to memory and move.</li>
+</ol>
+<p>Shannon describes counterclockwise; the 1952 article and HNF firmware use clockwise. Keep turn direction configurable.</p>
+<h3 id="goal-rule">Goal rule</h3>
+<ul>
+<li>Follow stored direction; on a wall, rotate 90 degrees and retry, staying in goal mode.</li>
+<li>HNF optimizes with multi-cell moves when consecutive cells share a direction; a simple sim can move one cell at a time.</li>
+</ul>
+<h3 id="forgetting-relearning">Forgetting / relearning</h3>
+<ul>
+<li>In goal mode, if &gt;24 cell entries occur without reaching the goal, switch to exploration.</li>
+<li>Do not bulk-erase memory; stale vectors bias exploration until overwritten (source of the classic A-B-C-D-A loop after moving a wall).</li>
+<li>Power-off or manual reset clears memory.</li>
+</ul>
+<h3 id="timing">Timing</h3>
+<ul>
+<li>First solve ~1-2 minutes; learned run 12-15 s (or 18 s per film).</li>
+<li>~90 relays (40 logic + 50 memory); Shannon’s spoken answer said ~75.</li>
+</ul>
+<h3 id="minimal-pseudocode">Minimal pseudocode</h3>
+<pre class="text"><code>mem[5][5] = initial direction (e.g. E)
+mode = EXPLORE
+entry_dir = None
+goal_moves = 0
+
+on_enter(cell, from_dir):
+    entry_dir = opposite(from_dir)
+
+decide(cell):
+    if mode == EXPLORE:
+        d = rotate_cw(mem[cell])
+        if d == entry_dir:
+            d = rotate_cw(d)
+        while wall(cell, d):
+            mem[cell] = d
+            d = rotate_cw(d)
+        mem[cell] = d
+        move(d)
+    else:  # GOAL
+        d = mem[cell]
+        while wall(cell, d):
+            d = rotate_cw(d)
+            mem[cell] = d
+        move(d)
+        goal_moves += 1
+        if goal_moves &gt; 24:
+            mode = EXPLORE
+            goal_moves = 0</code></pre>
+<h2 id="recommended-build-path">5. Recommended build path</h2>
+<ol type="1">
+<li>Port <code>raigl/TheseusSimProcessing</code>’s strategy to a small JS or Python engine.</li>
+<li>Use the five <code>.maze</code> layout files from that repo for historically grounded mazes.</li>
+<li>Validate the state machine against <code>raigl/TheseusSoftware</code> (<code>findGoal()</code>).</li>
+<li>Borrow presentation ideas from <code>rupello/theseus</code> (relay rack, ladder, bump animation).</li>
+</ol>
+<h2 id="dead-unreliable-links">6. Dead / unreliable links</h2>
+<ul>
+<li><code>bell-labs.com/.../Theseus.m4v</code> — 410 Gone (use Archive.org).</li>
+<li><code>hjalli.com/shannon/</code> — 404; widely cited simulation is no longer available.</li>
+<li><code>cyberneticzoo.com</code> direct pages — 406 to bots; use Wayback copies.</li>
+<li><code>mitmuseum.mit.edu/collections/object/2007.030.001</code> — bot checkpoint; use archived copy.</li>
+<li><code>nullabtests.github.io/theseus-maze/</code> — 404; run <code>index.html</code> locally.</li>
+<li><code>mrsofia.github.io/shannons-mouse/</code> — 404.</li>
+<li><code>theseus.today</code> — editorial site, not technical.</li>
+</ul>

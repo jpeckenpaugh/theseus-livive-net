@@ -1,0 +1,162 @@
+<h1 id="corpus-notes-reusable-pieces-for-theseus">Corpus notes — reusable pieces for Theseus</h1>
+<p>Surveyed <code>corpus_nov_30.md</code> (80 repos) plus local checkouts on 2026-12-02. The corpus has <strong>no existing Theseus implementation</strong>. What it does have is a well-developed pattern for exactly the kind of core we need, plus several adjacent projects worth reusing.</p>
+<h2 id="the-relevant-lineage">The relevant lineage</h2>
+<pre><code>mine-sm (Oct 16)  -&gt;  cc-livive-net (Oct 24)  -&gt;  wasm-fb (Oct 29+)
+single-file core      Cargo workspace + WASM      hypervisor hosting
+u64 bitboard          solver + tables             multiple *_sm guests
+[f32; 64] ABI         Docker repro builds         framebuffer + input</code></pre>
+<h3 id="mines-sm-closest-template-repo-48">1. <code>mines-sm</code> — closest template (repo #48)</h3>
+<p>Local: <code>/Users/jarad/git/mine-sm</code>; crate <code>mine-sm</code>; MIT OR Apache-2.0.</p>
+<ul>
+<li>388-line <code>lib.rs</code>, <code>#![no_std]</code>, <strong>zero dependencies</strong>.</li>
+<li>64-cell <code>u64</code> bitboard (<code>mine_mask</code>, <code>revealed_mask</code>, <code>flagged_mask</code>, <code>detonated_mask</code>) plus a parallel <code>[u8; 64]</code> for adjacency counts.</li>
+<li><code>BoardState::new(seed, num_bombs, rules)</code> → deterministic SplitMix64.</li>
+<li><code>BoardState::from_mine_mask(mask, rules)</code> → pinned fixtures with no seed.</li>
+<li><code>BoardState::step(Action) -&gt; StepResult</code>; invalid moves are explicit and do not advance state.</li>
+<li><code>get_observation(&amp;mut [f32; 64])</code> and <code>get_action_mask(&amp;mut [f32; 64])</code>.</li>
+<li>Tests: determinism, exact observation/mask encodings, 128 single-bomb win/lose fixtures, all 4,032 two-bomb fixtures, Burnside collapse to 278 canonical geometries, sampled 3–10 bomb families, <code>proptest</code>, and an <code>#[ignore]</code>d exhaustive suite.</li>
+<li>Live harness (<code>engine.js</code>, <code>index.html</code>) runs conformance checks against the Rust engine rather than reimplementing the rules.</li>
+</ul>
+<p><strong>What to borrow for Theseus:</strong> the single-file shape, the bitboard discipline, the <code>seed</code>/<code>from_*</code> constructor split, the <code>StepResult</code> contract, the <code>[f32; N]</code> ABI, and the fixture methodology. A 5×5 maze is small enough that the whole core can stay under ~500 lines.</p>
+<p><strong>What differs:</strong> Theseus needs walls (between cells, not just boundary), 4-direction memory (2 bits/cell), a mode machine (explore/goal), and both a faithful autopilot and an optional external-action surface. The maze itself is an input, not generated from bombs.</p>
+<h3 id="cc-livive-net-workspacewasm-reference-repo-62">2. <code>cc-livive-net</code> — workspace/WASM reference (repo #62)</h3>
+<p>Local: <code>/Users/jarad/git/cc-livive-net</code>; vendored at <code>vendor/cc-livive-net</code>.</p>
+<ul>
+<li>Cargo workspace: <code>color-cube</code> (no_std core), <code>color-cube-solver</code>, <code>color-cube-cli</code>, <code>color-cube-wasm</code>.</li>
+<li><code>concept.md</code> as the authoritative spec + <code>docs/DECISIONS.md</code> for amendments.</li>
+<li>Frozen conventions, golden hashes, deterministic seeded state, Docker-based reproducible WASM builds, and a static browser demo with no JS rules mirror.</li>
+<li><code>no_std</code> core with <code>write_observation</code>/<code>write_action_mask</code> and an action index space.</li>
+</ul>
+<p><strong>What to borrow:</strong> the workspace layout <em>if</em> Theseus grows a solver/CLI/WASM split; the <code>concept.md</code> + <code>DECISIONS.md</code> discipline; and the single-source-of- truth WASM story. Do <strong>not</strong> copy its heavy solver machinery — Theseus has no combinatorial solve phase.</p>
+<h3 id="wasm-fb-livive-net-likely-deployment-target-repo-69">3. <code>wasm-fb-livive-net</code> — likely deployment target (repo #69)</h3>
+<p>Local: <code>/Users/jarad/git/wasm-fb-01</code>; upstream <code>wasm-fb-livive-net</code>.</p>
+<ul>
+<li>A <code>#![no_std]</code> Rust/WASM framebuffer window manager with guest apps.</li>
+<li>Already embeds <code>src/mine_sm.rs</code> (389 lines), <code>src/chess_sm.rs</code> (1,330), and <code>src/checkers_sm.rs</code> (1,230) as self-contained state machines.</li>
+<li><code>src/mines.rs</code>, <code>chess.rs</code>, <code>checkers.rs</code> are the framebuffer UIs; <code>lib.rs</code> wires input and rendering.</li>
+<li>2-player matchmaking, A/B build provenance, AutoPilot trajectories.</li>
+</ul>
+<p><strong>Why it matters:</strong> Theseus can be a fourth guest: <code>theseus_sm.rs</code> (rules) plus <code>theseus.rs</code> (framebuffer UI). That gives a no-DOM, no-JS-rules deployment in a proven harness, with multi-instance/autopilot support for free.</p>
+<h3 id="loombench-livive-net-direct-theseus-material-not-in-the-nov-30-index">4. <code>loombench-livive-net</code> — direct Theseus material (not in the Nov 30 index)</h3>
+<p>Local: <code>/Users/jarad/git/loombench-livive-net</code>; created Dec 1, 2026, after the corpus snapshot.</p>
+<ul>
+<li>Episodes 0–4 are a produced audio/visual series about Shannon, Theseus, the 1951 Macy conference, and a “weighted maze” analogy.</li>
+<li>Contains a six-page typeset copy of the 1951 Macy transcript (<code>assets/tmp1/conduit/sidecar/shannon-maze-demonstration.pdf</code>) with SHA-256 provenance, plus <code>companion/shannon-maze-source.md</code>.</li>
+<li>Contains period-flavored code artifacts: <code>weighted-maze.lisp</code> (prefix-trie probability flow), <code>simple-maze-basic/maze.bas</code>, and captured outputs.</li>
+<li>These are <strong>not</strong> a Theseus simulator — <code>weighted-maze</code> is a semantic- bottleneck analogy — but the source notes and narrative constraints are a useful independent check on the historical spec.</li>
+</ul>
+<h3 id="adjacent-projects">5. Adjacent projects</h3>
+<table>
+<colgroup>
+<col style="width: 30%" />
+<col style="width: 40%" />
+<col style="width: 30%" />
+</colgroup>
+<thead>
+<tr>
+<th>Repo</th>
+<th style="text-align: right;">Corpus #</th>
+<th>Relevance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rl-livive-net</code></td>
+<td style="text-align: right;">43</td>
+<td>Pyodide/ONNX policy lab; harness patterns for evaluating learned policies</td>
+</tr>
+<tr>
+<td><code>mines-livive-net</code></td>
+<td style="text-align: right;">46</td>
+<td>9-checkpoint ONNX RL cabinet; visualization and lockstep evaluation ideas</td>
+</tr>
+<tr>
+<td><code>trot-livive-net</code></td>
+<td style="text-align: right;">54</td>
+<td>From-scratch Rust MLP + hand-rolled ONNX encoder; use if we add a learned policy</td>
+</tr>
+<tr>
+<td><code>ocr-livive-net</code></td>
+<td style="text-align: right;">55</td>
+<td>From-scratch Rust training in WASM; same</td>
+</tr>
+<tr>
+<td><code>gm-livive-net</code></td>
+<td style="text-align: right;">66</td>
+<td>Godot 3D grid on a 488-voxel shell; 3D presentation reference</td>
+</tr>
+<tr>
+<td><code>oblique-livive-net</code></td>
+<td style="text-align: right;">44</td>
+<td>2.5D orthogonal grid engine; 2D renderer reference</td>
+</tr>
+<tr>
+<td><code>sprites-livive-net</code></td>
+<td style="text-align: right;">45</td>
+<td>3D→2D turntable/sprite sheets; assets for a 2D view</td>
+</tr>
+<tr>
+<td><code>herons-fountain</code></td>
+<td style="text-align: right;">21</td>
+<td>Deterministic physics simulation; fixed-step/verification style</td>
+</tr>
+<tr>
+<td><code>sm3</code></td>
+<td style="text-align: right;">13</td>
+<td>SQLite SDLC state machine; governance only, not runtime</td>
+</tr>
+<tr>
+<td><code>wasm-livive-net</code></td>
+<td style="text-align: right;">52</td>
+<td>Portfolio-wide WASM audit/guide; deployment checklist</td>
+</tr>
+<tr>
+<td><code>chtbx-livive-net</code></td>
+<td style="text-align: right;">53</td>
+<td>Chatterbox zero-shot voice-clone bench; Loombench narration, web-audio batch rendering</td>
+</tr>
+<tr>
+<td><code>app-livive-net</code></td>
+<td style="text-align: right;">70</td>
+<td>WEFT/LOOM hypervisor spec; host/guest architecture</td>
+</tr>
+<tr>
+<td><code>tiny-rs-livive-net</code></td>
+<td style="text-align: right;">78</td>
+<td>Rust/WASM port discipline for a constrained runtime</td>
+</tr>
+</tbody>
+</table>
+<h2 id="recommended-shape">Recommended shape</h2>
+<p>Start with the <code>mines-sm</code> pattern, not the <code>cc-livive-net</code> workspace:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode rust"><code class="sourceCode rust"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">// theseus-sm / lib.rs  (no_std, zero deps)</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">struct</span> Maze <span class="op">{</span> <span class="co">/* horizontal + vertical wall bitmaps */</span> <span class="op">}</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">struct</span> Theseus <span class="op">{</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    maze<span class="op">:</span> Maze<span class="op">,</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    memory<span class="op">:</span> [Dir<span class="op">;</span> <span class="dv">25</span>]<span class="op">,</span>     <span class="co">// 2 bits/cell, packable to u64</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    pos<span class="op">:</span> Cell<span class="op">,</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    heading<span class="op">:</span> Dir<span class="op">,</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    goal<span class="op">:</span> Cell<span class="op">,</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    mode<span class="op">:</span> Mode<span class="op">,</span>            <span class="co">// Explore | Goal</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    entry<span class="op">:</span> <span class="dt">Option</span><span class="op">&lt;</span>Dir<span class="op">&gt;,</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    skip_entry<span class="op">:</span> <span class="dt">bool</span><span class="op">,</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    goal_moves<span class="op">:</span> <span class="dt">u8</span><span class="op">,</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    status<span class="op">:</span> Status<span class="op">,</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">struct</span> Action <span class="op">{</span> <span class="co">/* TurnLeft | TurnRight | Forward, or Move(Dir) */</span> <span class="op">}</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">struct</span> StepResult <span class="op">{</span> <span class="co">/* moved, bumped, mode_changed, reached_goal, terminal */</span> <span class="op">}</span></span></code></pre></div>
+<p>Then add the <code>cc-livive-net</code> layer only if needed:</p>
+<pre><code>theseus-sm/          single-file core (mines-sm shape)
+theseus-sm-wasm/     thin wasm-bindgen wrapper (cc-livive shape)
+theseus-sm-cli/      trace runner / golden-trace generator
+web/                 renderer only</code></pre>
+<p>If the goal is a showcase rather than a library, skip the workspace entirely and add <code>theseus_sm.rs</code> + <code>theseus.rs</code> to <code>wasm-fb</code>.</p>
+<h2 id="test-plan-borrowed-from-the-corpus">Test plan borrowed from the corpus</h2>
+<ul>
+<li><strong>Golden traces</strong> for the five historical <code>.maze</code> layouts in <code>vendor/TheseusSimProcessing/Theseus/</code>.</li>
+<li><strong>Determinism</strong>: same <code>(seed/spec, actions)</code> → identical trace across native and WASM.</li>
+<li><strong>Encoding goldens</strong>: exact observation and action-mask values, as in <code>mines-sm</code>.</li>
+<li><strong>Invariants</strong>: never cross a wall; memory always a valid direction; goal reachable; 24-move timeout; mode transitions.</li>
+<li><strong>Symmetry</strong>: canonicalize 5×5 wall configurations under the 8 dihedral symmetries (Burnside) for fixture coverage.</li>
+<li><strong>Differential</strong>: compare <code>theseus-sm</code> against <code>raigl</code>’s Processing strategy on the same mazes, and against <code>TheseusSoftware</code>’s <code>MasterControl.ino</code> for mode edge cases.</li>
+</ul>

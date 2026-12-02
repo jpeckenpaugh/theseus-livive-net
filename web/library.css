@@ -1506,3 +1506,454 @@
     transition: none;
   }
 }
+
+/* ── document reader ────────────────────────────────────── */
+
+.lib-detail-link--doc {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.lib-doc-view {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background:
+    radial-gradient(circle at 88% 0%, rgba(16, 38, 40, 0.32), transparent 36rem),
+    #0d0c0a;
+}
+
+.lib-doc-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 11px 18px;
+  border-bottom: 1px solid var(--lib-line);
+  background:
+    linear-gradient(180deg, rgba(201, 169, 106, 0.055), transparent),
+    #0e0c09;
+}
+
+.lib-doc-back {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--lib-line);
+  border-radius: 6px;
+  background: #0d0b09;
+  color: var(--lib-muted);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition:
+    border-color 140ms ease,
+    color 140ms ease,
+    background 140ms ease;
+}
+
+.lib-doc-back:hover {
+  border-color: var(--lib-brass-dim);
+  background: #1b1611;
+  color: var(--lib-ink);
+}
+
+.lib-doc-head {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.lib-doc-eyebrow {
+  display: block;
+  overflow: hidden;
+  color: var(--lib-brass);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.lib-doc-title {
+  overflow: hidden;
+  margin: 3px 0 0;
+  color: var(--lib-ink);
+  font-family: var(--lib-serif);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lib-doc-actions {
+  flex: 0 0 auto;
+}
+
+.lib-download {
+  position: relative;
+}
+
+.lib-download summary {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid rgba(201, 169, 106, 0.35);
+  border-radius: 6px;
+  background: rgba(201, 169, 106, 0.09);
+  color: var(--lib-brass);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  list-style: none;
+  text-transform: uppercase;
+}
+
+.lib-download summary::-webkit-details-marker {
+  display: none;
+}
+
+.lib-download[open] summary,
+.lib-download summary:hover {
+  border-color: rgba(201, 169, 106, 0.65);
+  background: rgba(201, 169, 106, 0.16);
+  color: var(--lib-ink);
+}
+
+.lib-download-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  width: min(300px, 82vw);
+  padding: 6px;
+  border: 1px solid var(--lib-line-bright);
+  border-radius: 8px;
+  background: #14110d;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
+}
+
+.lib-download-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  padding: 7px 8px;
+  border-radius: 5px;
+  color: var(--lib-ink);
+  text-decoration: none;
+}
+
+.lib-download-link:hover {
+  background: rgba(201, 169, 106, 0.1);
+}
+
+.lib-download-label {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.lib-download-note {
+  grid-column: 1;
+  color: var(--lib-muted);
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.lib-download-size {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  color: var(--lib-brass-dim);
+  font-size: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lib-download-link--source {
+  border-top: 1px solid var(--lib-line);
+  margin-top: 4px;
+  padding-top: 9px;
+}
+
+.lib-download-rights {
+  margin: 6px 8px 4px;
+  color: var(--lib-muted);
+  font-size: 8px;
+  line-height: 1.45;
+}
+
+.lib-doc-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+}
+
+.lib-doc-toc {
+  overflow-y: auto;
+  padding: 18px 12px 28px;
+  border-right: 1px solid var(--lib-line);
+  background: rgba(10, 9, 7, 0.42);
+  scrollbar-width: thin;
+  scrollbar-color: var(--lib-line-bright) transparent;
+}
+
+.lib-doc-toc-title {
+  display: block;
+  margin-bottom: 9px;
+  color: var(--lib-brass-dim);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.lib-doc-toc-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.lib-doc-toc-link {
+  display: block;
+  width: 100%;
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--lib-muted);
+  cursor: pointer;
+  font-size: 10px;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.lib-doc-toc-link:hover {
+  background: rgba(201, 169, 106, 0.08);
+  color: var(--lib-ink);
+}
+
+.lib-doc-toc-link--1 {
+  color: var(--lib-ink);
+  font-weight: 700;
+  font-size: 10.5px;
+}
+
+.lib-doc-toc-link--3 {
+  padding-left: 16px;
+  font-size: 9px;
+}
+
+.lib-doc-content {
+  min-width: 0;
+  overflow-y: auto;
+  padding: 26px 38px 70px;
+  color: #d7cbbb;
+  font-size: 14px;
+  line-height: 1.7;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lib-line-bright) transparent;
+}
+
+.lib-doc-content > * {
+  max-width: 760px;
+}
+
+.lib-doc-content h1,
+.lib-doc-content h2,
+.lib-doc-content h3,
+.lib-doc-content h4 {
+  color: var(--lib-ink);
+  font-family: var(--lib-serif);
+  font-weight: 500;
+  line-height: 1.18;
+}
+
+.lib-doc-content h1 {
+  margin: 0 0 18px;
+  font-size: 31px;
+}
+
+.lib-doc-content h2 {
+  margin: 30px 0 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--lib-line);
+  font-size: 22px;
+}
+
+.lib-doc-content h3 {
+  margin: 22px 0 8px;
+  font-size: 16px;
+}
+
+.lib-doc-content p {
+  margin: 0 0 13px;
+}
+
+.lib-doc-content a {
+  color: var(--lib-cyan);
+  text-decoration-color: rgba(116, 224, 230, 0.4);
+  text-underline-offset: 2px;
+}
+
+.lib-doc-content strong {
+  color: var(--lib-ink);
+}
+
+.lib-doc-content blockquote {
+  margin: 16px 0;
+  padding: 10px 14px;
+  border-left: 2px solid var(--lib-brass);
+  background: rgba(201, 169, 106, 0.06);
+  color: #eadcc8;
+  font-family: var(--lib-serif);
+  font-style: italic;
+}
+
+.lib-doc-content code {
+  padding: 1px 4px;
+  border: 1px solid rgba(201, 169, 106, 0.15);
+  border-radius: 3px;
+  background: rgba(201, 169, 106, 0.07);
+  color: #eadcc8;
+  font-family: "SFMono-Regular", "Cascadia Code", Menlo, monospace;
+  font-size: 0.86em;
+}
+
+.lib-doc-content pre {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px solid var(--lib-line);
+  border-radius: 6px;
+  background: #090806;
+  color: #d7cbbb;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.lib-doc-content pre code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: inherit;
+}
+
+.lib-doc-content table {
+  width: 100%;
+  max-width: 860px;
+  margin: 16px 0;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.lib-doc-content th,
+.lib-doc-content td {
+  padding: 6px 8px;
+  border: 1px solid var(--lib-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.lib-doc-content th {
+  background: rgba(201, 169, 106, 0.07);
+  color: var(--lib-ink);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.lib-doc-content img {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--lib-line);
+  border-radius: 5px;
+}
+
+.lib-doc-content hr {
+  margin: 24px 0;
+  border: 0;
+  border-top: 1px solid var(--lib-line);
+}
+
+.lib-doc-content .is-cited {
+  border-radius: 4px;
+  animation: lib-cite-pulse 2.4s ease-out;
+}
+
+@keyframes lib-cite-pulse {
+  0% {
+    background: rgba(201, 169, 106, 0.3);
+    box-shadow: 0 0 0 8px rgba(201, 169, 106, 0.18);
+  }
+  100% {
+    background: transparent;
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+
+.lib-doc-loading,
+.lib-doc-error {
+  color: var(--lib-muted);
+  font-size: 12px;
+}
+
+@media (max-width: 820px) {
+  .lib-doc-bar {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 9px 12px;
+  }
+
+  .lib-doc-head {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .lib-doc-title {
+    font-size: 18px;
+    white-space: normal;
+  }
+
+  .lib-doc-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lib-doc-toc {
+    display: none;
+  }
+
+  .lib-doc-content {
+    padding: 20px 16px 50px;
+    font-size: 13.5px;
+  }
+
+  .lib-doc-content h1 {
+    font-size: 26px;
+  }
+
+  .lib-doc-content h2 {
+    font-size: 19px;
+  }
+
+  .lib-doc-content table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lib-doc-content .is-cited {
+    animation: none;
+    background: rgba(201, 169, 106, 0.18);
+  }
+}

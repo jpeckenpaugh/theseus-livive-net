@@ -1,0 +1,116 @@
+<h1 id="theseus-mighty-mouse">Theseus (Mighty Mouse)</h1>
+<p>A research workspace and simulation project for <strong>Theseus</strong>, Claude Shannon’s 1950 relay-based maze-solving mouse — later nicknamed “Mighty Mouse.”</p>
+<h2 id="simulation-core-theseus-sm">Simulation core (<code>theseus-sm</code>)</h2>
+<p>The crate at the repo root is a deterministic, <code>no_std</code>, dependency-free state machine for the 5x5 maze. It has two surfaces:</p>
+<ul>
+<li><code>Theseus::autopilot_step</code> / <code>run_autopilot</code> — the historical explore/goal strategy.</li>
+<li><code>Theseus::apply(Action)</code> — an explicit action surface for RL and learned-policy evaluation.</li>
+</ul>
+<div class="sourceCode" id="cb1"><pre class="sourceCode rust"><code class="sourceCode rust"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">theseus_sm::</span><span class="op">{</span>Action<span class="op">,</span> Cell<span class="op">,</span> Direction<span class="op">,</span> Maze<span class="op">,</span> Theseus<span class="op">};</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> maze <span class="op">=</span> <span class="pp">Maze::</span>from_ascii(<span class="pp">include_str!</span>(</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;vendor/TheseusSimProcessing/Theseus/video1.maze&quot;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>))<span class="op">?;</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> start <span class="op">=</span> <span class="pp">Cell::</span>new(<span class="dv">0</span><span class="op">,</span> <span class="dv">0</span>)<span class="op">.</span>unwrap()<span class="op">;</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> goal <span class="op">=</span> <span class="pp">Cell::</span>new(<span class="dv">4</span><span class="op">,</span> <span class="dv">4</span>)<span class="op">.</span>unwrap()<span class="op">;</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> <span class="kw">mut</span> machine <span class="op">=</span> <span class="pp">Theseus::</span>new(maze<span class="op">,</span> start<span class="op">,</span> goal)<span class="op">;</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>machine<span class="op">.</span>run_autopilot(<span class="dv">100_000</span>)<span class="op">;</span>      <span class="co">// explore until the goal</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>machine<span class="op">.</span>start_goal_run(start)<span class="op">;</span>       <span class="co">// run again from memory</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>machine<span class="op">.</span>run_autopilot(<span class="dv">10_000</span>)<span class="op">;</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="co">// Action-driven surface:</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> result <span class="op">=</span> machine<span class="op">.</span>apply(<span class="pp">Action::</span>Move(<span class="pp">Direction::</span>East))<span class="op">;</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> <span class="kw">mut</span> obs <span class="op">=</span> [<span class="dv">0.0f32</span><span class="op">;</span> <span class="pp">theseus_sm::</span>N_OBS]<span class="op">;</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> <span class="kw">mut</span> mask <span class="op">=</span> [<span class="dv">0.0f32</span><span class="op">;</span> <span class="pp">theseus_sm::</span>N_ACTIONS]<span class="op">;</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>machine<span class="op">.</span>write_observation(<span class="op">&amp;</span><span class="kw">mut</span> obs)<span class="op">;</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>machine<span class="op">.</span>write_action_mask(<span class="op">&amp;</span><span class="kw">mut</span> mask)<span class="op">;</span></span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> test</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> run <span class="at">--example</span> demo      <span class="co"># five historical layouts, explore + learned run</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> run <span class="at">--example</span> sweep     <span class="co"># random solvable mazes from blank memory</span></span></code></pre></div>
+<p>Defaults follow the reference implementations: memory starts East, turn is clockwise, a wall contact rotates the stored direction, goal mode abandons after 24 cell entries, and exploration skips the entrance direction once per cell entry. <code>with_turn</code> switches to counterclockwise.</p>
+<p><strong>Known limitation:</strong> after a learned route is walled off, the deterministic exploration strategy can enter a stable cycle for some wall configurations. All five historical layouts and 700+ random solvable mazes from blank memory are validated, but conditioned relearning is not guaranteed by this implementation. See <code>docs/corpus-notes.md</code> for the reference-code lineage.</p>
+<h2 id="browser-demo">Browser demo</h2>
+<p><code>web/</code> is a static, viewport-filling game shell over <code>crates/theseus-wasm</code>. The flow is boot → title/attract → Watch/Play setup → run → pause → results, with Library and Settings as first-class destinations. The title screen runs a live autopilot attract loop. The rules stay in Rust; the JavaScript only draws state and drives the screen flow.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">./scripts/build-wasm.sh</span>     <span class="co"># rebuild web/pkg (wasm-bindgen 0.2.129)</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">./scripts/serve.sh</span>          <span class="co"># http://localhost:8765</span></span></code></pre></div>
+<p>The run view defaults to <strong>X-ray</strong>. Click a cell to place the mouse, click a wall to move the partition, right-click a cell to place the goal. Click a relay-memory cell to cycle its remembered direction (right-click to cycle back). The inspector holds Memory, Cutaway, Voice, and Info. The <strong>Library</strong> exposes 28 sourced cards across The Machine, The Strategy, The Record, The People, The Afterlife, and Objects &amp; Media, with paging, related cards, a card rail, and deep links. The <strong>Voice</strong> tab plays a synthetic “Shannon reads Shannon” reconstruction of the 1951 transcript, cloned from the Bell Labs film. Records of best learned/explore runs persist in <code>localStorage</code>.</p>
+<h3 id="deployment">Deployment</h3>
+<p>GitHub Pages branch sources only support <code>/</code> or <code>/docs</code>, so this repo publishes <code>web/</code> with <code>.github/workflows/pages.yml</code> instead. In <strong>Settings → Pages</strong>, set <strong>Source</strong> to <strong>GitHub Actions</strong>. The workflow uploads <code>web/</code> on every push to <code>main</code>; <code>web/CNAME</code> keeps the custom domain <code>theseus.livive.net</code>.</p>
+<p>DNS should be:</p>
+<pre class="text"><code>theseus.livive.net  CNAME  jpeckenpaugh.github.io</code></pre>
+<h2 id="policy-comparison">Policy comparison</h2>
+<div class="sourceCode" id="cb5"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> run <span class="at">--example</span> compare</span></code></pre></div>
+<p>Prints historical exploration, the learned goal run, and the average random baseline over 32 seeds for each historical layout.</p>
+<h2 id="layout">Layout</h2>
+<pre><code>lib.rs                   theseus-sm core (no_std, zero dependencies)
+crates/theseus-wasm/     wasm-bindgen wrapper over the core
+web/                      static browser demo and committed wasm/pkg build
+scripts/                  build-wasm.sh, serve.sh
+tests/                    engine, historical-layout, and proptest suites
+examples/                 demo, compare, random-maze sweep
+docs/
+  apparatus.md           Under-table mechanism and component arrangement
+  references.md          Survey of codebases, demos, replicas, primary sources
+  corpus-notes.md        Architecture notes across the GitHub corpus
+  sources/               Mirrored papers, film, articles, and scans
+    SOURCES.md           Provenance, original URLs, checksums
+    transcripts/         Searchable Markdown transcriptions of the two PDFs
+vendor/
+  TheseusSimProcessing/  Processing/Java 2D simulator (raigl) — best algorithm base
+  TheseusSoftware/       HNF museum replica firmware (raigl) — behavioral reference
+  mines-sm/              Single-file no_std Rust state machine — closest code template
+  cc-livive-net/         Rust no_std state-machine + WASM reference architecture
+  chtbx-livive-net/      Chatterbox zero-shot voice-clone bench (audio demo)</code></pre>
+<h2 id="submodules">Submodules</h2>
+<div class="sourceCode" id="cb7"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> submodule update <span class="at">--init</span> <span class="at">--recursive</span></span></code></pre></div>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Path</th>
+<th>Upstream</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vendor/TheseusSimProcessing</code></td>
+<td>https://github.com/raigl/TheseusSimProcessing</td>
+</tr>
+<tr>
+<td><code>vendor/TheseusSoftware</code></td>
+<td>https://github.com/raigl/TheseusSoftware</td>
+</tr>
+<tr>
+<td><code>vendor/mines-sm</code></td>
+<td>git@github.com:jpeckenpaugh/mines-sm.git</td>
+</tr>
+<tr>
+<td><code>vendor/cc-livive-net</code></td>
+<td>git@github.com:jpeckenpaugh/cc-livive-net.git</td>
+</tr>
+<tr>
+<td><code>vendor/chtbx-livive-net</code></td>
+<td>git@github.com:jpeckenpaugh/chtbx-livive-net.git</td>
+</tr>
+</tbody>
+</table>
+<p><code>vendor/mines-sm</code> (crate <code>mine-sm</code>) is the closest template for our core: a 388-line, dependency-free <code>#![no_std]</code> state machine with a <code>u64</code> bitboard, <code>[f32; 64]</code> observation/action-mask ABI, deterministic SplitMix64, and golden / exhaustive test fixtures.</p>
+<p><code>vendor/cc-livive-net</code> is an unrelated project (a deterministic 3x3 cube state machine) included as an architectural reference for scaling the same pattern to a Cargo workspace with a WASM front end. See <code>docs/corpus-notes.md</code>.</p>
+<p><code>vendor/chtbx-livive-net</code> is the Chatterbox zero-shot voice-clone bench used for the Loombench narration: it clones voices from short reference clips, batch renders web audio, and serves the four-voice demo at <a href="https://chtbx.livive.net/" class="uri">https://chtbx.livive.net/</a>.</p>
+<h2 id="design-notes">Design notes</h2>
+<ul>
+<li><strong>Maze</strong> — two 30-bit masks (horizontal and vertical edges), boundary forced closed, interior walls reconfigurable without touching memory.</li>
+<li><strong>Memory</strong> — one 2-bit last-exit direction per cell; a bump rotates it.</li>
+<li><strong>Modes</strong> — <code>Explore</code> rotates from memory on entry and skips the entrance on its first rotation; <code>Goal</code> follows memory directly and falls back after 24 entries.</li>
+<li><strong>Observation</strong> — 168 floats: memory one-hot (100), current-cell walls (4), goal (25), position (25), heading (4), mode (2), entry (4), entry lock, goal-move progress, solved, just-entered. See <code>Theseus::write_observation</code>’s doc comment for exact offsets. (<code>cargo doc --open</code>.)</li>
+<li><strong>Action mask</strong> — all four directions are legal attempts while running, because a bump is a normal machine event. <code>write_open_mask</code> excludes walls.</li>
+<li><strong>Replay</strong> — <code>state_key()</code> packs the policy-relevant state into a <code>u128</code>.</li>
+<li><strong>Policies</strong> — implement <code>Policy::next_action</code> and call <code>run_policy</code>, or use the built-in <code>RandomPolicy</code>; <code>RunSummary</code> reports steps, moves, bumps, and timeouts.</li>
+</ul>
+<p>Next steps: add a WASM wrapper and a renderer, then use <code>apply(Action)</code> to evaluate learned policies against the historical autopilot.</p>
+<p>See <code>docs/references.md</code> for the source survey and <code>docs/corpus-notes.md</code> for the Rust/WASM architecture lineage.</p>

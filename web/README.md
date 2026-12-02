@@ -17,6 +17,19 @@ cargo install wasm-bindgen-cli --version 0.2.129   # if not already installed
 The generated files land in `web/pkg/` and are committed so the demo works
 without a Rust toolchain.
 
+### Rebuild the document reader
+
+The library's in-app documents are generated from `docs/`:
+
+```sh
+brew install pandoc typst        # one-time build dependencies
+./scripts/build_docs.py
+```
+
+This writes `web/library/docs/<id>.html`, the exact `.md` download, a generated
+`.pdf`, copied original scans under `web/library/downloads/`, and
+`web/data/documents.json` with the TOC and file sizes.
+
 ## Deploy
 
 `web/` is published as a GitHub Pages artifact by
@@ -56,6 +69,11 @@ BOOT → TITLE/ATTRACT → WATCH or PLAY setup → RUN → PAUSE → RESULTS
   Card readers have prev/next paging through the current filtered view,
   `←`/`→` keys, swipe, a bottom rail of cards in view, related cards, and
   deep links (`#library/<card-id>`).
+- **Document reader** — “Read the apparatus notes” and “Read the full
+  transcript” now open in-app documents with a TOC, anchored entry, and a
+  download menu: raw Markdown, a generated reading PDF, and the original
+  archival scan where one exists. Document links use
+  `#library/doc/<id>/<anchor>`.
 - **Settings** — SFX, music, CRT effect, reduced motion. Preferences persist.
 
 ## Interaction
@@ -77,8 +95,11 @@ BOOT → TITLE/ATTRACT → WATCH or PLAY setup → RUN → PAUSE → RESULTS
 | File | Role |
 |---|---|
 | `app.js` | boot, router, attract loop, run lifecycle, drawing, simulation UI |
-| `library.js` | searchable source-card library and detail dialogs |
+| `library.js` | searchable source-card library, reader, document reader |
 | `data/library.json` | 28 library cards and 6 sections |
+| `data/documents.json` | document metadata, TOCs, download paths, sizes |
+| `library/docs/` | generated HTML, Markdown, and reading PDFs |
+| `library/downloads/` | original archival PDF scans |
 | `audio.js` | WebAudio SFX, bell, optional music beds, persisted prefs |
 | `records.js` | best learned/explore runs, solved mazes, `localStorage` |
 | `input.js` | keyboard and gamepad menu focus |

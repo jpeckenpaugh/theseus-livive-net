@@ -1,0 +1,149 @@
+<h1 id="under-the-table-the-theseus-apparatus">Under the table: the Theseus apparatus</h1>
+<p>Theseus looks like a mouse moving through a maze. In the magnetic version the mouse is passive: it is a wooden shell containing a bar magnet, riding on three small brass wheels. The intelligence and the motive power are underneath the maze floor.</p>
+<h2 id="cross-section">Cross-section</h2>
+<pre class="text"><code>        visible top
+   ┌─────────────────────────────┐
+   │  5×5 aluminum maze          │  movable partitions; goal jack
+   │  mouse = bar magnet + wheels│  copper whiskers
+   ├─────────────────────────────┤  thin metal floor
+   │  reed switches under cells  │  one per square; sense mouse position
+   │                             │
+   │  X–Y carriage               │  rides on a track / gantry
+   │    └─ electromagnet         │  grips mouse through the floor
+   │       (turns 90°)           │  steers the mouse
+   │                             │
+   │  two drive motors           │  one north–south, one east–west
+   │  lead screws / belt drives  │
+   │  centering &amp; limit switches │
+   ├─────────────────────────────┤
+   │  40 programming relays      │  sequence the search
+   │  50 memory relays           │  two per cell: last exit direction
+   │  uniselector                │  telephone stepping switch / sequencer
+   │  power supply, capacitors   │
+   │  bell / lamp circuits       │
+   └─────────────────────────────┘</code></pre>
+<h2 id="components">Components</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Component</th>
+<th>Location</th>
+<th>Function</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bar magnet</td>
+<td>inside the mouse, on top</td>
+<td>couples to the electromagnet below</td>
+</tr>
+<tr>
+<td>Copper whiskers</td>
+<td>mouse nose</td>
+<td>close a circuit on a partition or the goal</td>
+</tr>
+<tr>
+<td>Electromagnet</td>
+<td>under the floor, on the carriage</td>
+<td>holds and steers the mouse through the floor</td>
+</tr>
+<tr>
+<td>X–Y carriage</td>
+<td>under the floor</td>
+<td>moves the magnet to any of the 25 squares</td>
+</tr>
+<tr>
+<td>Two motors</td>
+<td>under the floor</td>
+<td>one for each axis; drive lead screws or belts</td>
+</tr>
+<tr>
+<td>Track / lead screws</td>
+<td>under the floor</td>
+<td>guide the carriage; Figure 8 in the 1951 paper</td>
+</tr>
+<tr>
+<td>Reed switches</td>
+<td>under the 25 squares</td>
+<td>signal which square the mouse occupies</td>
+</tr>
+<tr>
+<td>Centering switches</td>
+<td>under the floor</td>
+<td>stop the carriage at cell centers</td>
+</tr>
+<tr>
+<td>Steering/limit switches</td>
+<td>under the floor</td>
+<td>end-of-travel and direction references</td>
+</tr>
+<tr>
+<td>40 programming relays</td>
+<td>in the box</td>
+<td>sequence turns, advances, bumps, and the timeout</td>
+</tr>
+<tr>
+<td>50 memory relays</td>
+<td>underside of the maze top / relay bank</td>
+<td>two per cell = last exit direction</td>
+</tr>
+<tr>
+<td>Uniselector</td>
+<td>in the box</td>
+<td>rotary stepping switch that sequences operations</td>
+</tr>
+<tr>
+<td>Power supply</td>
+<td>in the box</td>
+<td>transformers, rectifier, smoothing capacitors</td>
+</tr>
+<tr>
+<td>Goal bell / lamp</td>
+<td>at the goal</td>
+<td>ring/latch when the whiskers reach the target</td>
+</tr>
+<tr>
+<td>Operator panel</td>
+<td>outside the box</td>
+<td>automatic/manual, step button, N/E/S/W jog, move counter</td>
+</tr>
+</tbody>
+</table>
+<h2 id="a-move-step-by-step">A move, step by step</h2>
+<ol type="1">
+<li>The mouse is placed on a square. Its magnet closes that square’s reed switch.</li>
+<li>The carriage drives the electromagnet to the square underneath.</li>
+<li>The magnet energizes and grips the mouse’s bar magnet through the floor.</li>
+<li>The magnet rotates 90° to face the chosen direction; the carriage advances.</li>
+<li>If the whiskers hit a partition, the relay logic records the blocked direction, backs the carriage up, rotates to the next direction, and tries again.</li>
+<li>At the goal, the whiskers close the bell circuit; the motors stop and the relay memory retains the learned vector field.</li>
+</ol>
+<h2 id="two-machines-easy-to-conflate">Two machines, easy to conflate</h2>
+<ul>
+<li><strong>1951 sensing-finger machine.</strong> Shannon’s paper and Figure 8 show a sensing finger moved over the maze by two motors and lead screws. The finger is the probe; there is no magnetic mouse.</li>
+<li><strong>1952 magnetic mouse.</strong> The passive mouse carries a bar magnet; the electromagnet and carriage move underneath the floor. The 1952 <em>Electrical Engineering</em> description gives 40 programming relays, 50 memory relays, two small motors, and a 2-inch Alnico bar magnet in the mouse.</li>
+</ul>
+<p>The HNF museum replica follows the magnetic arrangement with modern parts: two stepper motors with spindles (Motor 1 north–south, Motor 2 west–east), per-axis end contacts and five cell-center contacts, and two orthogonal magnet coils driven by PWM. The replica team notes that a more faithful mechanical build would use belt drives and collector motors.</p>
+<h2 id="where-this-is-implemented-in-the-demo">Where this is implemented in the demo</h2>
+<p>The browser <strong>X-ray</strong> view fades the maze floor and draws:</p>
+<ul>
+<li>the X–Y gantry and lead-screw hatching,</li>
+<li>the carriage and its two orthogonal coils, rotating with the mouse,</li>
+<li>the reed-switch matrix, with the occupied square lit,</li>
+<li>the 25 memory-relay pairs, with the current cell highlighted,</li>
+<li>a side cutaway of mouse → floor → carriage → relay bank / uniselector / power.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><code>docs/sources/Shannon-1951-Presentation-of-a-Maze-Solving-Machine.pdf</code> — Figure 8 and the strategy description.</li>
+<li><code>docs/sources/cyberneticzoo-1952-theseus.html</code> — 1952 <em>Electrical Engineering</em> description and Life internals caption.</li>
+<li><code>docs/sources/images/Shannon_Maze_1952-x640.jpg</code> — Shannon with the open case.</li>
+<li><code>docs/sources/images/Shannon-Life-p47-x640.jpg</code>, <code>-p68</code>, <code>-p38</code> — closed unit, top view, mouse close-up.</li>
+<li><code>vendor/TheseusSoftware/ReadMe.md</code>, <code>MotorControl/</code>, <code>MagnetControl/</code> — HNF replica mechanics and magnet drive.</li>
+<li>MIT Museum object 2007.030.001 — “plotter-like electromagnet” and relay brain.</li>
+</ul>
