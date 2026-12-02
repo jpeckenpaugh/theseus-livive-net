@@ -3,146 +3,394 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0d0c0a" />
     <title>Theseus — Shannon's Maze Mouse</title>
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./library.css" />
   </head>
   <body class="xray">
-    <div class="app">
-      <header class="topbar">
-        <div class="brand">
-          <span class="eyebrow">Bell Labs · 1950</span>
-          <h1>Theseus</h1>
-        </div>
+    <div class="fx-scanlines" aria-hidden="true"></div>
+    <div class="fx-grain" aria-hidden="true"></div>
 
-        <div class="status-strip">
-          <span class="pill"><em>mode</em><strong id="stat-mode">Explore</strong></span>
-          <span class="pill"><em>status</em><strong id="stat-status">Running</strong></span>
-          <span class="pill"><em>cell</em><strong id="stat-cell">(0,0)</strong></span>
-          <span class="pill"><em>moves</em><strong id="stat-moves">0</strong></span>
-        </div>
-
-        <div class="top-actions">
-          <div class="segmented" id="view-toggle" aria-label="View">
-            <button type="button" data-view="presentation">Top</button>
-            <button type="button" data-view="xray" class="active">X-ray</button>
+    <div class="app" id="app">
+      <!-- ── BOOT ─────────────────────────────────────────── -->
+      <section class="screen screen-boot" data-screen="boot" aria-label="System boot">
+        <div class="boot-inner">
+          <div class="boot-brand">
+            <span class="eyebrow">Bell Labs · 1950</span>
+            <span class="boot-wordmark">THESEUS</span>
           </div>
-          <div class="segmented" id="policy-toggle" aria-label="Policy">
-            <button type="button" data-policy="historical" class="active">Historical</button>
-            <button type="button" data-policy="random">Random</button>
-          </div>
-          <button id="panel-toggle" class="icon-btn" type="button" title="Inspector">☰</button>
+          <div class="boot-log" id="boot-log" role="log" aria-live="polite"></div>
+          <p class="boot-skip" aria-hidden="true">press <kbd>Enter</kbd> to skip</p>
         </div>
-      </header>
+      </section>
 
-      <main class="workspace">
-        <section class="board-area">
-          <div class="board-wrap">
-            <canvas id="maze" width="620" height="620" aria-label="Theseus maze"></canvas>
-            <div class="board-badge" id="board-badge">X-RAY</div>
-            <div class="board-hint">
-              click a cell to place the mouse · click a wall to move it ·
-              right-click a cell to set the goal
+      <!-- ── TITLE / ATTRACT ──────────────────────────────── -->
+      <section class="screen screen-title" data-screen="title" aria-label="Theseus" hidden>
+        <div class="title-grid">
+          <div class="title-copy">
+            <span class="eyebrow">Bell Labs · 1950</span>
+            <h1 class="wordmark">THESEUS</h1>
+            <p class="tagline">A machine that learns by trial and error.</p>
+
+            <div class="title-menu">
+              <button type="button" class="menu-btn" data-nav="watch-setup">
+                <span>WATCH</span><span class="menu-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="menu-btn" data-nav="play-setup">
+                <span>PLAY</span><span class="menu-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="menu-btn" data-nav="library">
+                <span>LIBRARY</span><span class="menu-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="menu-btn" data-nav="settings">
+                <span>SETTINGS</span><span class="menu-arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+
+            <p class="records-line" id="records-line">NO RECORDS YET</p>
+            <p class="title-caption">1951 · Macy Conference&nbsp;&nbsp;/&nbsp;&nbsp;1952 · Bell Labs film</p>
+          </div>
+
+          <div class="attract-frame">
+            <div class="attract-head">
+              <span>LIVE</span><span class="attract-led" aria-hidden="true"></span>
+              <span>5 × 5 MAZE</span>
+            </div>
+            <div class="attract-screen">
+              <canvas id="attract" width="440" height="440" aria-label="Live attract demonstration of Theseus solving a maze"></canvas>
+            </div>
+            <div class="attract-foot">historical autopilot · preset video1</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── WATCH SETUP ──────────────────────────────────── -->
+      <section class="screen screen-setup" data-screen="watch-setup" aria-label="Watch setup" hidden>
+        <header class="screen-head">
+          <button type="button" class="ghost-btn" data-back>← Back</button>
+          <div class="screen-title-group">
+            <span class="eyebrow">Watch</span>
+            <h2>Choose a maze</h2>
+          </div>
+          <span class="head-spacer"></span>
+        </header>
+
+        <div class="setup-body">
+          <div class="maze-cards" id="watch-maze-cards"></div>
+
+          <fieldset class="policy-choice">
+            <legend>Policy</legend>
+            <label class="radio-row">
+              <input type="radio" name="watch-policy" value="historical" checked />
+              <span>Historical autopilot</span>
+            </label>
+            <label class="radio-row">
+              <input type="radio" name="watch-policy" value="random" />
+              <span>Random walker</span>
+            </label>
+          </fieldset>
+
+          <div class="setup-actions">
+            <button type="button" class="big-btn" id="watch-start">START WATCH</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── PLAY SETUP ───────────────────────────────────── -->
+      <section class="screen screen-setup" data-screen="play-setup" aria-label="Play setup" hidden>
+        <header class="screen-head">
+          <button type="button" class="ghost-btn" data-back>← Back</button>
+          <div class="screen-title-group">
+            <span class="eyebrow">Play</span>
+            <h2>Choose a maze</h2>
+          </div>
+          <span class="head-spacer"></span>
+        </header>
+
+        <div class="setup-body">
+          <div class="maze-cards" id="play-maze-cards"></div>
+
+          <p class="setup-note">
+            Place the mouse, move partitions, set the goal, and edit relay memory.
+            Use Explore to let the machine search, then Goal run to follow what it learned.
+          </p>
+
+          <div class="setup-actions">
+            <button type="button" class="big-btn" id="play-start">START PLAY</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── RUN ──────────────────────────────────────────── -->
+      <section class="screen screen-run" data-screen="run" aria-label="Theseus run" hidden>
+        <header class="runbar">
+          <div class="run-brand">
+            <span class="eyebrow">Theseus</span>
+            <strong id="run-mode-label">Watch</strong>
+          </div>
+
+          <div class="hud" aria-label="Run status">
+            <span class="pill"><em>mode</em><strong id="stat-mode">Explore</strong></span>
+            <span class="pill"><em>status</em><strong id="stat-status">Running</strong></span>
+            <span class="pill"><em>cell</em><strong id="stat-cell">(0,0)</strong></span>
+            <span class="pill"><em>moves</em><strong id="stat-moves">0</strong></span>
+          </div>
+
+          <div class="run-actions">
+            <button type="button" id="btn-pause" class="pause-btn">Pause</button>
+            <button type="button" id="panel-toggle" class="icon-btn" title="Inspector" aria-label="Toggle inspector">☰</button>
+          </div>
+        </header>
+
+        <div id="run-live" class="sr-only" role="status" aria-live="polite"></div>
+
+        <main class="workspace">
+          <section class="board-area">
+            <div class="board-wrap">
+              <canvas id="maze" width="620" height="620" aria-label="Theseus maze"></canvas>
+              <div class="board-badge" id="board-badge">X-RAY</div>
+              <div class="board-hint">
+                click a cell to place the mouse · click a wall to move it ·
+                right-click a cell to set the goal
+              </div>
+            </div>
+
+            <div class="board-toolbar">
+              <button id="btn-explore" class="primary" type="button">Explore</button>
+              <button id="btn-goal" type="button">Goal run</button>
+              <button id="btn-step" type="button">Step</button>
+              <button id="btn-auto" type="button" aria-pressed="false">Auto</button>
+              <button id="btn-restart" type="button">Restart</button>
+              <button id="btn-reset-memory" type="button">Reset memory</button>
+              <span class="toolbar-sep"></span>
+              <label class="speed-inline">
+                <span>Speed</span>
+                <input id="speed" type="range" min="0" max="100" value="70" />
+              </label>
+            </div>
+          </section>
+
+          <aside class="inspector" id="inspector">
+            <button id="panel-close" class="icon-btn panel-close" type="button" title="Close">×</button>
+            <section class="panel-section">
+              <div class="section-head">
+                <h2>Machine</h2>
+                <span class="hint">works</span>
+              </div>
+
+              <div class="control-row">
+                <label for="preset">Maze</label>
+                <select id="preset"></select>
+              </div>
+
+              <div class="control-row">
+                <span>View</span>
+                <div class="segmented" id="view-toggle" aria-label="View">
+                  <button type="button" data-view="presentation">Top</button>
+                  <button type="button" data-view="xray" class="active">X-ray</button>
+                </div>
+              </div>
+
+              <div class="control-row">
+                <span>Policy</span>
+                <div class="segmented" id="policy-toggle" aria-label="Policy">
+                  <button type="button" data-policy="historical" class="active">Historical</button>
+                  <button type="button" data-policy="random">Random</button>
+                </div>
+              </div>
+
+              <div class="control-row">
+                <span>Turn</span>
+                <button id="turn-toggle" class="chip" type="button">CW</button>
+              </div>
+
+              <div class="control-row" id="floor-row">
+                <span>Floor</span>
+                <input id="xray-opacity" type="range" min="0" max="90" value="28" />
+              </div>
+
+              <div class="control-row compact">
+                <span>Memory</span>
+                <input id="show-memory" type="checkbox" checked />
+              </div>
+
+              <div class="run-row">
+                <span>Heading <strong id="stat-heading">E</strong></span>
+                <span>Goal entries <strong id="stat-goal">0 / 24</strong></span>
+              </div>
+            </section>
+
+            <div class="inspector-tabs" id="inspector-tabs">
+              <button type="button" data-tab="memory" class="active">Memory</button>
+              <button type="button" data-tab="cutaway">Cutaway</button>
+              <button type="button" data-tab="voice">Voice</button>
+              <button type="button" data-tab="info">Info</button>
+            </div>
+
+            <section class="panel-section tab-panel active" data-tab-panel="memory">
+              <div class="section-head">
+                <h2>Relay memory</h2>
+                <span class="hint">click to cycle</span>
+              </div>
+              <canvas id="memory" width="300" height="300" aria-label="Relay memory"></canvas>
+            </section>
+
+            <section class="panel-section tab-panel cutaway-section" data-tab-panel="cutaway">
+              <div class="section-head">
+                <h2>Under the table</h2>
+                <span class="hint">side cutaway</span>
+              </div>
+              <canvas id="cutaway" width="320" height="200" aria-label="Under-table cutaway"></canvas>
+            </section>
+
+            <section class="panel-section tab-panel" data-tab-panel="voice">
+              <div class="section-head">
+                <h2>Shannon reads Shannon</h2>
+                <span class="hint">synthetic</span>
+              </div>
+              <p class="voice-note">
+                A voice reconstruction from a 10-second sample in the 1952 Bell Labs
+                film. Not an actual recording of Claude Shannon.
+              </p>
+              <audio controls preload="none" src="audio/shannon-1951-synthetic-voice.mp3"></audio>
+              <p class="voice-meta">7:30 · Chatterbox · 1951 transcript excerpt</p>
+              <p class="voice-meta">
+                <a href="audio/shannon-1951-synthetic-voice.mp3" download>Download MP3</a>
+              </p>
+            </section>
+
+            <section class="panel-section tab-panel notes" data-tab-panel="info">
+              <p>
+                The mouse is magnetic. Click a cell to set it down, click a wall to
+                move the partition, right-click a cell to place the goal. Click a
+                relay-memory cell to cycle its remembered direction.
+              </p>
+              <p class="muted" id="seed-note">random seed: 12345</p>
+            </section>
+          </aside>
+        </main>
+
+        <!-- PAUSE OVERLAY -->
+        <div class="pause-overlay" id="pause-overlay" hidden>
+          <div class="pause-card" role="dialog" aria-modal="true" aria-label="Paused">
+            <span class="eyebrow">Run paused</span>
+            <h2>THESEUS</h2>
+            <p class="pause-sub" id="pause-sub">The relay train is holding.</p>
+            <div class="pause-menu">
+              <button type="button" class="big-btn" id="pause-resume">Resume</button>
+              <button type="button" class="menu-btn compact" id="pause-restart">
+                <span>Restart</span><span class="menu-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="menu-btn compact" id="pause-finish">
+                <span>Finish run</span><span class="menu-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="menu-btn compact" id="pause-library">
+                <span>Library</span><span class="menu-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="menu-btn compact" id="pause-settings">
+                <span>Settings</span><span class="menu-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="menu-btn compact" id="pause-title">
+                <span>Return to title</span><span class="menu-arrow" aria-hidden="true">→</span>
+              </button>
             </div>
           </div>
+        </div>
+      </section>
 
-          <div class="board-toolbar">
-            <button id="btn-explore" class="primary" type="button">Explore</button>
-            <button id="btn-goal" type="button">Goal run</button>
-            <button id="btn-step" type="button">Step</button>
-            <button id="btn-auto" type="button">Auto</button>
-            <button id="btn-restart" type="button">Restart</button>
-            <button id="btn-reset-memory" type="button">Reset memory</button>
-            <span class="toolbar-sep"></span>
-            <label class="speed-inline">
-              <span>Speed</span>
-              <input id="speed" type="range" min="0" max="100" value="70" />
+      <!-- ── RESULTS ──────────────────────────────────────── -->
+      <section class="screen screen-results" data-screen="results" aria-label="Run results" hidden>
+        <div class="results-card">
+          <span class="eyebrow" id="results-eyebrow">Run complete</span>
+          <h2 id="results-title">RING THE BELL</h2>
+          <p class="results-sub" id="results-sub"></p>
+
+          <dl class="stats-grid" id="results-stats"></dl>
+
+          <div class="results-actions">
+            <button type="button" class="big-btn" id="results-replay">Replay</button>
+            <button type="button" class="menu-btn compact" id="results-next">
+              <span>Next Maze</span><span class="menu-arrow" aria-hidden="true">→</span>
+            </button>
+            <button type="button" class="menu-btn compact" id="results-library">
+              <span>Library</span><span class="menu-arrow" aria-hidden="true">→</span>
+            </button>
+            <button type="button" class="menu-btn compact" id="results-title-btn">
+              <span>Title</span><span class="menu-arrow" aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── LIBRARY ──────────────────────────────────────── -->
+      <section class="screen screen-library" data-screen="library" aria-label="Library" hidden>
+        <header class="screen-head">
+          <button type="button" class="ghost-btn" id="library-back" data-back>← Back</button>
+          <div class="screen-title-group">
+            <span class="eyebrow">Archive</span>
+            <h2>Library</h2>
+          </div>
+          <span class="head-spacer"></span>
+        </header>
+        <div class="library-scroll">
+          <div id="library-body"></div>
+        </div>
+      </section>
+
+      <!-- ── SETTINGS ─────────────────────────────────────── -->
+      <section class="screen screen-settings" data-screen="settings" aria-label="Settings" hidden>
+        <header class="screen-head">
+          <button type="button" class="ghost-btn" data-back>← Back</button>
+          <div class="screen-title-group">
+            <span class="eyebrow">Console</span>
+            <h2>Settings</h2>
+          </div>
+          <span class="head-spacer"></span>
+        </header>
+
+        <div class="settings-body">
+          <div class="settings-card">
+            <p class="settings-note">Preferences are stored on this device.</p>
+
+            <label class="switch-row">
+              <span class="switch-copy">
+                <strong>Sound effects</strong>
+                <em>Relay clicks, bumps, and the goal bell.</em>
+              </span>
+              <input type="checkbox" id="set-sfx" />
+            </label>
+
+            <label class="switch-row">
+              <span class="switch-copy">
+                <strong>Music</strong>
+                <em>Low console hum. Never starts by itself.</em>
+              </span>
+              <input type="checkbox" id="set-music" />
+            </label>
+
+            <label class="switch-row">
+              <span class="switch-copy">
+                <strong>CRT effect</strong>
+                <em>Scanlines, grain, and phosphor bloom.</em>
+              </span>
+              <input type="checkbox" id="set-crt" />
+            </label>
+
+            <label class="switch-row">
+              <span class="switch-copy">
+                <strong>Reduced motion</strong>
+                <em>Freeze the attract loop and skip transitions.</em>
+              </span>
+              <input type="checkbox" id="set-reduced-motion" />
             </label>
           </div>
-        </section>
 
-        <aside class="inspector" id="inspector">
-          <button id="panel-close" class="icon-btn panel-close" type="button" title="Close">×</button>
-          <section class="panel-section">
-            <div class="section-head">
-              <h2>Machine</h2>
-              <span class="hint">works</span>
-            </div>
-
-            <div class="control-row">
-              <label for="preset">Maze</label>
-              <select id="preset"></select>
-            </div>
-
-            <div class="control-row">
-              <span>Turn</span>
-              <button id="turn-toggle" class="chip" type="button">CW</button>
-            </div>
-
-            <div class="control-row" id="floor-row">
-              <span>Floor</span>
-              <input id="xray-opacity" type="range" min="0" max="90" value="28" />
-            </div>
-
-            <div class="control-row compact">
-              <span>Memory</span>
-              <input id="show-memory" type="checkbox" checked />
-            </div>
-
-            <div class="run-row">
-              <span>Heading <strong id="stat-heading">E</strong></span>
-              <span>Goal entries <strong id="stat-goal">0 / 24</strong></span>
-            </div>
-          </section>
-
-          <div class="inspector-tabs" id="inspector-tabs">
-            <button type="button" data-tab="memory" class="active">Memory</button>
-            <button type="button" data-tab="cutaway">Cutaway</button>
-            <button type="button" data-tab="voice">Voice</button>
-            <button type="button" data-tab="info">Info</button>
+          <div class="setup-actions">
+            <button type="button" class="big-btn" data-back>BACK</button>
           </div>
-
-          <section class="panel-section tab-panel active" data-tab-panel="memory">
-            <div class="section-head">
-              <h2>Relay memory</h2>
-              <span class="hint">click to cycle</span>
-            </div>
-            <canvas id="memory" width="300" height="300" aria-label="Relay memory"></canvas>
-          </section>
-
-          <section class="panel-section tab-panel cutaway-section" data-tab-panel="cutaway">
-            <div class="section-head">
-              <h2>Under the table</h2>
-              <span class="hint">side cutaway</span>
-            </div>
-            <canvas id="cutaway" width="320" height="200" aria-label="Under-table cutaway"></canvas>
-          </section>
-
-          <section class="panel-section tab-panel" data-tab-panel="voice">
-            <div class="section-head">
-              <h2>Shannon reads Shannon</h2>
-              <span class="hint">synthetic</span>
-            </div>
-            <p class="voice-note">
-              A voice reconstruction from a 10-second sample in the 1952 Bell Labs
-              film. Not an actual recording of Claude Shannon.
-            </p>
-            <audio controls preload="none" src="audio/shannon-1951-synthetic-voice.mp3"></audio>
-            <p class="voice-meta">7:30 · Chatterbox · 1951 transcript excerpt</p>
-            <p class="voice-meta">
-              <a href="audio/shannon-1951-synthetic-voice.mp3" download>Download MP3</a>
-            </p>
-          </section>
-
-          <section class="panel-section tab-panel notes" data-tab-panel="info">
-            <p>
-              The mouse is magnetic. Click a cell to set it down, click a wall to
-              move the partition, right-click a cell to place the goal. Click a
-              relay-memory cell to cycle its remembered direction.
-            </p>
-            <p class="muted" id="seed-note">random seed: 12345</p>
-          </section>
-        </aside>
-      </main>
+        </div>
+      </section>
     </div>
 
     <script type="module" src="./app.js"></script>

@@ -55,22 +55,25 @@ See `docs/corpus-notes.md` for the reference-code lineage.
 
 ## Browser demo
 
-`web/` is a static SPA over `crates/theseus-wasm`. It fills the viewport: a
-compact top bar, the board as the main surface, and a tabbed inspector for the
-relay memory and cutaway. The rules stay in Rust; the JavaScript only draws
-state and forwards clicks.
+`web/` is a static, viewport-filling game shell over `crates/theseus-wasm`.
+The flow is boot → title/attract → Watch/Play setup → run → pause → results,
+with Library and Settings as first-class destinations. The title screen runs a
+live autopilot attract loop. The rules stay in Rust; the JavaScript only draws
+state and drives the screen flow.
 
 ```sh
 ./scripts/build-wasm.sh     # rebuild web/pkg (wasm-bindgen 0.2.129)
 ./scripts/serve.sh          # http://localhost:8765
 ```
 
-The default view is **X-ray**. Click a cell to place the mouse, click a wall to
-move the partition, right-click a cell to place the goal. Click a relay-memory
-cell to cycle its remembered direction (right-click to cycle back). The
-**Voice** tab plays a synthetic “Shannon reads Shannon” reconstruction of the
-1951 transcript, cloned from the Bell Labs film. The policy selector switches
-between the historical autopilot and a deterministic random baseline.
+The run view defaults to **X-ray**. Click a cell to place the mouse, click a wall
+to move the partition, right-click a cell to place the goal. Click a relay-memory
+cell to cycle its remembered direction (right-click to cycle back). The inspector
+holds Memory, Cutaway, Voice, and Info. The **Library** exposes 28 sourced cards
+across The Machine, The Strategy, The Record, The People, The Afterlife, and
+Objects & Media. The **Voice** tab plays a synthetic “Shannon reads Shannon”
+reconstruction of the 1951 transcript, cloned from the Bell Labs film. Records
+of best learned/explore runs persist in `localStorage`.
 
 ### Deployment
 

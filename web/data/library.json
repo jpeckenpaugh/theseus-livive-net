@@ -1,0 +1,475 @@
+{
+  "sections": [
+    {
+      "id": "machine",
+      "title": "The Machine",
+      "blurb": "A passive magnet on three wheels, steered by a carriage and a relay bank hidden under a 5 x 5 aluminum floor."
+    },
+    {
+      "id": "strategy",
+      "title": "The Strategy",
+      "blurb": "One remembered direction per square, rotated on entry, followed to the goal, and abandoned after twenty-four moves."
+    },
+    {
+      "id": "record",
+      "title": "The Record",
+      "blurb": "The 1951 talk, the 1952 film, the trade press, and the object that ended up in a museum."
+    },
+    {
+      "id": "people",
+      "title": "The People",
+      "blurb": "Shannon, the people who wired and demonstrated Theseus, and the Macy circle who watched it think."
+    },
+    {
+      "id": "afterlife",
+      "title": "The Afterlife",
+      "blurb": "Museum replicas, software reconstructions, and the Rust/WASM machine running this demo."
+    },
+    {
+      "id": "media",
+      "title": "Objects & Media",
+      "blurb": "Diagrams, photographs, time-lapse traces, film, and a synthetic voice. Look closely: the machine is mostly underneath."
+    }
+  ],
+  "cards": [
+    {
+      "id": "mouse-passive",
+      "section": "machine",
+      "title": "A mouse with no brain",
+      "quote": "In the magnetic version the mouse is passive: it is a wooden shell containing a bar magnet, riding on three small brass wheels.",
+      "body": "The visible Theseus is deliberately dumb. A bar magnet, three brass wheels, and copper whiskers do all the work in the maze; the deciding machinery sits below the table. The mouse is less a computer than the computer's hand.",
+      "source": "Theseus project, apparatus notes",
+      "tags": ["mouse", "magnet"],
+      "related": ["mouse", "magnet", "carriage"],
+      "image": "library/theseus-mouse-closeup.jpg",
+      "imageAlt": "Close-up of the wheeled magnetic mouse with copper whiskers.",
+      "kind": "secondary",
+      "links": [
+        { "label": "Read the apparatus notes", "href": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/apparatus.md" }
+      ]
+    },
+    {
+      "id": "carriage-underfloor",
+      "section": "machine",
+      "title": "The carriage under the floor",
+      "quote": "The intelligence and the motive power are underneath the maze floor.",
+      "body": "An X-Y carriage rides beneath the 5 x 5 floor, carrying an electromagnet that grips the mouse's bar magnet through the metal. Two motors drive the axes over lead screws or belts, while centering and limit switches stop the magnet at cell centers. Steering is a 90-degree rotation of the magnet, not a turn of the mouse.",
+      "source": "Theseus project, apparatus notes",
+      "tags": ["carriage", "magnet", "mouse"],
+      "related": ["carriage", "magnet", "mouse"],
+      "image": "library/shannon-maze-1952.jpg",
+      "imageAlt": "Shannon with the open case of Theseus, showing the maze and relay chassis.",
+      "kind": "secondary",
+      "links": [
+        { "label": "Read the apparatus notes", "href": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/apparatus.md" }
+      ]
+    },
+    {
+      "id": "reed-matrix",
+      "section": "machine",
+      "title": "Reed switches under every square",
+      "quote": "one per square; sense mouse position",
+      "body": "A matrix of reed switches beneath the floor closes when the mouse's bar magnet passes over a square. That contact tells the relay logic where the mouse is, so the carriage can find it and the memory can update the right cell. Position sensing is magnetic, not optical.",
+      "source": "Theseus project, apparatus notes",
+      "tags": ["reed", "mouse"],
+      "related": ["reed", "mouse", "carriage"],
+      "image": "library/maze-overhead.jpg",
+      "imageAlt": "Overhead view of the 5 x 5 maze with movable aluminum partitions.",
+      "kind": "secondary",
+      "links": [
+        { "label": "Read the apparatus notes", "href": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/apparatus.md" }
+      ]
+    },
+    {
+      "id": "relay-bank-uniselector",
+      "section": "machine",
+      "title": "Seventy-five relays and a stepping switch",
+      "quote": "All told, there are about seventy-five relays.",
+      "body": "Shannon's spoken count is about seventy-five relays; the 1952 trade description splits them into forty programming relays and fifty memory relays. A telephone uniselector sequences the operations, stepping the machine through sense, grip, turn, advance, and bump. The relay bank is the machine's brain, and it is furniture-sized.",
+      "source": "Shannon 1951, Macy conference",
+      "page": "175",
+      "tags": ["relay", "uniselector", "memory"],
+      "related": ["relay", "uniselector", "memory"],
+      "image": "library/theseus-mit-museum.jpg",
+      "imageAlt": "Theseus at the MIT Museum, a small wheeled mouse on a metal maze.",
+      "kind": "primary",
+      "links": [
+        { "label": "Read the full transcript", "href": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/sources/transcripts/shannon-1951-presentation-of-a-maze-solving-machine.md" }
+      ]
+    },
+    {
+      "id": "goal-bell",
+      "section": "machine",
+      "title": "A lamp, a bell, and a stop",
+      "quote": "the goal, and this stops the motors, lights a lamp on the finger, and rings a bell.",
+      "body": "The goal is an electrical jack with a lamp and bell. Copper whiskers brushing the terminal close the circuit: the motors stop, the lamp lights, and the bell rings. In the 1952 Popular Science account, the bell is the cheese. The same contact flips the machine into goal strategy.",
+      "source": "Shannon 1951, Macy conference",
+      "page": "175",
+      "tags": ["bell", "goal", "mouse"],
+      "related": ["bell", "goal", "mouse"],
+      "image": "library/theseus-closed-unit.jpg",
+      "imageAlt": "The closed Theseus unit on a pedestal, with its wooden case and maze top.",
+      "kind": "primary",
+      "links": [
+        { "label": "Read the full transcript", "href": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/sources/transcripts/shannon-1951-presentation-of-a-maze-solving-machine.md" }
+      ]
+    },
+    {
+      "id": "two-relays-per-square",
+      "section": "strategy",
+      "title": "Two relays per square",
+      "quote": "For each square in the maze, there is associated a memory, consisting of two relays.",
+      "body": "Each of the twenty-five cells stores one of four directions in a two-relay latch: north, east, south, or west. That direction is the way the sensing finger last left the square, not a map of its walls. The whole learned maze is therefore a 25-arrow field, cheap enough for telephone hardware.",
+      "source": "Shannon 1951, Macy conference",
+      "page": "176",
+      "tags": ["memory", "relay"],
+      "related": ["memory", "relay", "vector-field"],
+      "image": "library/maze-overhead.jpg",
+      "imageAlt": "Overhead view of the maze, each square a potential memory location.",
+      "kind": "primary",
+      "links": [
+        { "label": "Read the full transcript", "href": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/sources/transcripts/shannon-1951-presentation-of-a-maze-solving-machine.md" }
+      ]
+    },
+    {
+      "id": "explore-rotate-d",
+      "section": "strategy",
+      "title": "Explore by rotating D",
+      "quote": "In exploration strategy, the machine takes the vector D and rotates it 90° as the first choice when it comes into a square.",
+      "body": "D is the remembered exit direction for the current cell. On entering, the machine turns D by 90 degrees and tries that direction first; if it bumps, it rotates again, writing each failed direction back into memory. There is no random element. The search is a deterministic walk through a field it is continuously rewriting.",
+      "source": "Shannon 1951, Macy conference",
+      "page": "176",
+      "tags": ["explore", "memory", "bump"],
+      "related": ["explore", "bump", "memory"],
+      "kind": "primary",
+      "links": [
+        { "label": "Read the full transcript", "href": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/sources/transcripts/shannon-1951-presentation-of-a-maze-solving-machine.md" }
+      ]
+    },
+    {
+      "id": "entrance-skip",
+      "section": "strategy",
+      "title": "Skip the way you came in",
+      "quote": "on the first rotation of the vector D, it skips that direction of entrance.",
+      "body": "Without this exception the machine tended to explore one square deeper, then retrace the entire path before advancing again. Shannon added an entrance lock: the first candidate cannot be the direction just used to enter the cell. He says the skip cut solving time to about one third.",
+      "source": "Shannon 1951, Macy conference",
+      "page": "176",
+      "tags": ["explore", "memory", "bump"],
+      "related": ["explore", "memory", "bump"],
+      "kind": "primary",
+      "links": [
+        { "label": "Read the full transcript", "href": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/sources/transcripts/shannon-1951-presentation-of-a-maze-solving-machine.md" }
+      ]
+    },
+    {
+      "id": "goal-mode",
+      "section": "strategy",
+      "title": "Goal mode follows the arrow",
+      "quote": "In the goal strategy, the machine takes as its first choice direction D, which is the direction by which it left the square on its last visit.",
+      "body": "Once the goal contact locks in, the machine stops rotating D and simply follows it. Blind alleys cancel themselves because their remembered exit points back out. If a wall blocks the stored direction, the machine rotates 90 degrees and tries again while remaining in goal mode.",
+      "source": "Shannon 1951, Macy conference",
+      "page": "176-177",
+      "tags": ["goal", "memory", "vector-field"],
+      "related": ["goal", "memory", "vector-field"],
+      "kind": "primary",
+      "links": [
+        { "label": "Read the full transcript", "href": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/sources/transcripts/shannon-1951-presentation-of-a-maze-solving-machine.md" }
+      ]
+    },
+    {
+      "id": "twenty-four-timeout",
+      "section": "strategy",
+      "title": "The 24-count anti-neurosis",
+      "quote": "The relay circuit includes a counter which stops this behavior at the twenty-fourth count.",
+      "body": "Move a wall after learning and the old vectors can trap the mouse in a loop, Shannon's A-B-C-D-A singing condition, which the psychiatrist Gerard called a neurosis. After twenty-four moves without the goal, a counter forces the machine back to exploration. It does not erase memory; stale arrows bias the new search until they are overwritten.",
+      "source": "Shannon 1951, Macy conference",
+      "page": "175",
+      "tags": ["timeout", "goal", "memory"],
+      "related": ["timeout", "goal", "memory"],
+      "kind": "primary",
+      "links": [
+        { "label": "Read the full transcript", "href": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/sources/transcripts/shannon-1951-presentation-of-a-maze-solving-machine.md" }
+      ]
+    },
+    {
+      "id": "vector-field",
+      "section": "strategy",
+      "title": "A vector field over the maze",
+      "quote": "Thus, as a whole, the memory contains a vector field defined over the 5 x 5 maze.",
+      "body": "Shannon's most compact description of the learned state is geometrical: twenty-five arrows, revised as the finger moves, all pointing along possible paths toward the goal. The field is one-way. Follow the arrows and you reach the goal; run them backward and branch points appear, so the machine cannot retrace a unique route.",
+      "source": "Shannon 1951, Macy conference",
+      "page": "179",
+      "tags": ["vector-field", "goal", "memory"],
+      "related": ["vector-field", "goal", "memory"],
+      "kind": "primary",
+      "links": [
+        { "label": "Read the full transcript", "href": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/sources/transcripts/shannon-1951-presentation-of-a-maze-solving-machine.md" }
+      ]
+    },
+    {
+      "id": "macy-talk",
+      "section": "record",
+      "title": "The 1951 Macy talk",
+      "quote": "THIS IS A maze-solving machine that is capable of solving a maze by trial-and-error means, of remembering the solution, and also of forgetting it in case the situation changes and the solution is no longer applicable.",
+      "body": "Shannon presented Theseus at the eighth Macy conference on cybernetics in March 1951. The published transcript runs from page 173 to 180 and includes the audience's questions, Shannon's strategy explanation, and the vector-field passage. It is the fullest primary account of how the machine was meant to behave.",
+      "source": "Shannon, Presentation of a Maze-Solving Machine (1951 Macy conference)",
+      "page": "173-180",
+      "tags": ["explore", "memory", "timeout"],
+      "related": ["explore", "memory", "timeout"],
+      "kind": "primary",
+      "links": [
+        { "label": "Read the full transcript", "href": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/sources/transcripts/shannon-1951-presentation-of-a-maze-solving-machine.md" },
+        { "label": "View the source PDF", "href": "https://cyberneticzoo.com/wp-content/uploads/2009/12/ShannonsMaze51.pdf" }
+      ]
+    },
+    {
+      "id": "bell-labs-film",
+      "section": "record",
+      "title": "The 1952 Bell Labs film",
+      "quote": "Shannon tells viewers that the maze’s metal walls can be freely rearranged, so Theseus must use a small computing machine to learn the layout anew each time.",
+      "body": "A short Bell Labs promotional film shows Theseus running the maze and explains that the mouse is too small to hold the computer. The camera goes under the floor to the carriage and relay rack. The film is also the source of the ten-second voice sample behind the synthetic reading in this library.",
+      "source": "MIT Technology Review (2018), on the 1952 Bell Labs film",
+      "tags": ["film", "carriage", "relay"],
+      "related": ["film", "carriage", "relay", "audio"],
+      "kind": "secondary",
+      "links": [
+        { "label": "Watch the film on Archive.org", "href": "https://archive.org/details/1952-claude-shannon-theseus-bell-labs" },
+        { "label": "Watch on YouTube", "href": "https://www.youtube.com/watch?v=_9_AEVQ_p74" },
+        { "label": "Read the MIT Technology Review article", "href": "https://www.technologyreview.com/2018/12/19/138508/mighty-mouse/" }
+      ]
+    },
+    {
+      "id": "popular-science",
+      "section": "record",
+      "title": "“This mouse is smarter than you are”",
+      "quote": "When its whiskers brushed against the cheese at last, it stopped dead. Total elapsed time: two minutes, 10 seconds.",
+      "body": "John Pfeiffer's March 1952 Popular Science feature is the most vivid popular account: the magnet tricycle, the mushroom-terminal cheese, the 13-second learned run, and the experimental neurosis. It also gives the two-relay memory explanation and the famous time-lapse photographs of the first and second runs.",
+      "source": "Popular Science, March 1952",
+      "page": "99-101",
+      "tags": ["mouse", "goal", "memory"],
+      "related": ["mouse", "goal", "memory", "film"],
+      "kind": "secondary",
+      "links": [
+        { "label": "Read the article transcript", "href": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/sources/transcripts/popular-science-1952-this-mouse-is-smarter-than-you-are.md" }
+      ]
+    },
+    {
+      "id": "electrical-engineering",
+      "section": "record",
+      "title": "A million million mazes",
+      "quote": "The mouse, in reality a 2-inch bar magnet with three wheels and copper whiskers, can solve quickly more than a million million different mazes, learning each new one rapidly, then instantly forgetting it in order to be ready to learn the next one.",
+      "body": "The July 1952 Electrical Engineering notice frames Theseus as telephone research: the same relays as dial switching, the same labyrinth logic as a call finding the right phone. It supplies the component counts, the 40 wall slots, the 12-15 second learned run, and the Alnico bar magnet. It is the best contemporary hardware description outside the Macy transcript.",
+      "source": "Electrical Engineering, July 1952",
+      "page": "672",
+      "tags": ["relay", "magnet", "walls"],
+      "related": ["relay", "magnet", "walls", "replica"],
+      "image": "library/electrical-engineering-1952.jpg",
+      "imageAlt": "Electrical Engineering, July 1952 page showing the Theseus maze and mouse.",
+      "kind": "secondary",
+      "links": [
+        { "label": "Read the reproduced article", "href": "https://cyberneticzoo.com/mazesolvers/1952-%e2%80%93-theseus-maze-solving-mouse-%e2%80%93-claude-shannon-american/" }
+      ]
+    },
+    {
+      "id": "mit-museum-object",
+      "section": "record",
+      "title": "The object at the MIT Museum",
+      "quote": "This mechanical mouse (1.25\" x 1.25\" L: 3.5\" with tail) finds its way to the goal and remembers the path taken. Its \"brain\" is relay switches underneath the maze.",
+      "body": "MIT Museum object 2007.030.001 is the surviving original, dated 1952 and credited to Claude Elwood Shannon. The catalogue notes a plotter-like electromagnet, a relay bank, and a wooden case. It also records that the circuitry was built at home and that Betty Shannon did most of the wiring.",
+      "source": "MIT Museum, object 2007.030.001",
+      "tags": ["relay", "mouse", "replica"],
+      "related": ["relay", "mouse", "replica"],
+      "image": "library/theseus-mit-museum.jpg",
+      "imageAlt": "Theseus at the MIT Museum, a small wheeled mouse on a metal maze.",
+      "kind": "primary",
+      "links": [
+        { "label": "View the archived catalogue record", "href": "http://web.archive.org/web/20241226161132/https://mitmuseum.mit.edu/collections/object/2007.030.001" }
+      ]
+    },
+    {
+      "id": "claude-shannon",
+      "section": "people",
+      "title": "Claude Shannon",
+      "quote": "Shannon's maze was an elegant display of telephone switching technology.",
+      "body": "Shannon built Theseus at Bell Labs in the late 1940s and demonstrated it from 1950 onward. The maze was a playful, tangible test of trial-and-error learning, feedback, and forgetting, ideas adjacent to his information theory. He described the machine himself in the 1951 Macy talk and in the 1952 film.",
+      "source": "MIT Museum, object 2007.030.001",
+      "tags": ["relay", "explore"],
+      "related": ["relay", "explore", "memory"],
+      "image": "library/shannon-maze-1952.jpg",
+      "imageAlt": "Shannon with the open case of Theseus, showing the maze and relay chassis.",
+      "kind": "secondary",
+      "links": [
+        { "label": "View the archived catalogue record", "href": "http://web.archive.org/web/20241226161132/https://mitmuseum.mit.edu/collections/object/2007.030.001" }
+      ]
+    },
+    {
+      "id": "betty-shannon",
+      "section": "people",
+      "title": "Betty Shannon, who wired it",
+      "quote": "Parts of the top maze for Theseus were machined at Bell Labs, but the circuitry was built at home on the living room floor.",
+      "body": "The museum record is explicit: the maze top was machined at Bell Labs, but the circuitry was built at home on the living-room floor. Betty Shannon, then a technician in Bell Labs's microwave research lab, did most of the wiring. She also recalled Claude's pleasure in comparing Theseus to von Kempelen's chess automaton: brains hidden in the box, not the mouse.",
+      "source": "MIT Museum, object 2007.030.001",
+      "tags": ["relay", "memory"],
+      "related": ["relay", "memory", "replica"],
+      "kind": "primary",
+      "links": [
+        { "label": "View the archived catalogue record", "href": "http://web.archive.org/web/20241226161132/https://mitmuseum.mit.edu/collections/object/2007.030.001" }
+      ]
+    },
+    {
+      "id": "bell-labs-workshop",
+      "section": "people",
+      "title": "Bell Labs as workshop",
+      "quote": "The reason it exists is to provide fundamental knowledge which will help improve telephone service.",
+      "body": "Theseus was not a product. Bell Labs framed it as basic research into switching and machine learning, using the same relays as dial telephone exchanges. The maze made an abstract problem visible: a call routing through a network, a machine remembering a path, a system recovering when conditions changed.",
+      "source": "Electrical Engineering, July 1952",
+      "page": "672",
+      "tags": ["relay", "walls"],
+      "related": ["relay", "walls", "replica"],
+      "kind": "secondary",
+      "links": [
+        { "label": "Read the reproduced article", "href": "https://cyberneticzoo.com/mazesolvers/1952-%e2%80%93-theseus-maze-solving-mouse-%e2%80%93-claude-shannon-american/" }
+      ]
+    },
+    {
+      "id": "macy-circle",
+      "section": "people",
+      "title": "The Macy circle meets the mouse",
+      "quote": "I think this machine may be of interest in view of its connection with the problems of trial-and-error learning, forgetting and feedback systems.",
+      "body": "Shannon's audience was not a systems conference. The 1951 Macy meeting mixed mathematicians, psychiatrists, and cyberneticians; the transcript records questions from McCulloch, Mead, von Foerster, Pitts, Gerard, Teuber, Bigelow, and Savage. Their jokes about neurosis and Orwell show the machine operating as a thought experiment about learning.",
+      "source": "Shannon 1951, Macy conference",
+      "page": "173",
+      "tags": ["explore", "timeout", "memory"],
+      "related": ["explore", "timeout", "memory"],
+      "kind": "primary",
+      "links": [
+        { "label": "Read the full transcript", "href": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/sources/transcripts/shannon-1951-presentation-of-a-maze-solving-machine.md" }
+      ]
+    },
+    {
+      "id": "hnf-replica",
+      "section": "afterlife",
+      "title": "The HNF replica in Paderborn",
+      "quote": "It operates with today’s technology – three Arduino microcontrollers – making it possible to present the technological milestone of a problem-solving machine during tours through the museum.",
+      "body": "The Heinz Nixdorf MuseumsForum replica was built with Rainer Glaschick, Gregor Golombek, and Volker Morawe. It keeps the magnetic mouse and under-floor carriage but replaces relays with three Arduinos and uses stepper motors. The replica team notes that belt drives and collector motors would be more faithful than the modern spindles.",
+      "source": "HNF Paderborn",
+      "tags": ["replica", "carriage", "magnet"],
+      "related": ["replica", "carriage", "magnet"],
+      "kind": "replica",
+      "links": [
+        { "label": "Visit the HNF replica page", "href": "https://www.hnf.de/en/permanent-exhibition/exhibition-areas/everything-goes-digital/man-robots-living-with-artificial-intelligence-and-robotics/replica-of-theseus.html" }
+      ]
+    },
+    {
+      "id": "modern-simulators",
+      "section": "afterlife",
+      "title": "Simulators after the relays",
+      "quote": "The projects below range from near-faithful reimplementations by the builder of the HNF museum replica to polished but historically loose demos.",
+      "body": "Modern software Theseus projects split into two families. raigl's Processing simulator and Arduino firmware track the historical state machine closely, including entrance lock and the 24-move abort; browser and 3D demos often simplify the rules for visual polish. The reference survey is explicit about which is which.",
+      "source": "Theseus project, reference survey",
+      "tags": ["replica", "explore", "goal"],
+      "related": ["replica", "explore", "goal", "timeout"],
+      "kind": "replica",
+      "links": [
+        { "label": "raigl/TheseusSimProcessing", "href": "https://github.com/raigl/TheseusSimProcessing" },
+        { "label": "rupello/theseus 3D demo", "href": "https://rupello.github.io/theseus/" },
+        { "label": "Read the reference survey", "href": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/references.md" }
+      ]
+    },
+    {
+      "id": "rust-wasm-theseus",
+      "section": "afterlife",
+      "title": "This Rust/WASM Theseus",
+      "quote": "The rules stay in Rust; the JavaScript only draws state and forwards clicks.",
+      "body": "The demo you came from is a deterministic, no_std Rust state machine compiled to WebAssembly. It stores one 2-bit direction per cell, runs explore and goal modes, skips the entrance once, times out after 24 goal entries, and exposes an action surface for learned policies. JavaScript renders the maze and relays, but it does not reimplement the rules.",
+      "source": "Theseus project README",
+      "tags": ["replica", "memory", "timeout"],
+      "related": ["replica", "memory", "timeout", "vector-field"],
+      "kind": "replica",
+      "links": [
+        { "label": "Read the project README", "href": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/README.md" }
+      ]
+    },
+    {
+      "id": "figure-eight",
+      "section": "media",
+      "title": "Figure 8: the 1951 machine",
+      "quote": "Diagram of the maze-solving machine, with callouts on the apparatus.",
+      "body": "Figure 8 in the Macy transcript is the clearest contemporary cutaway: carriage wheels, track, lead screw, north-south and east-west motors, centering and steering switches, sensing finger, maze partitions, goal jack, lamp, move counter, and manual controls. It depicts the 1951 sensing-finger machine, not yet the magnetic mouse of the 1952 articles.",
+      "source": "Shannon 1951, Macy conference",
+      "page": "174",
+      "tags": ["carriage", "walls", "magnet"],
+      "related": ["carriage", "walls", "magnet"],
+      "kind": "primary",
+      "links": [
+        { "label": "Read the figure description", "href": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/sources/transcripts/shannon-1951-presentation-of-a-maze-solving-machine.md" }
+      ]
+    },
+    {
+      "id": "internals-photo",
+      "section": "media",
+      "title": "Under the case: internals",
+      "quote": "Internals showing N-S, E-W carriage, Relays, Uni-selector, motors, amongst other electrical components.",
+      "body": "The open-case photograph exposes the machine's stratified design: a shallow maze on top, a carriage and electromagnet in the middle, and a dense relay bank at the bottom. The uniselector is the tall stepping switch; the motors and lead screws sit beside the carriage track. It looks less like a computer than like a telephone exchange with a toy on top.",
+      "source": "Cyberneticzoo, 1952 Theseus page",
+      "tags": ["relay", "uniselector", "carriage"],
+      "related": ["relay", "uniselector", "carriage"],
+      "image": "library/shannon-maze-1952.jpg",
+      "imageAlt": "Shannon with the open case of Theseus, showing the maze and relay chassis.",
+      "kind": "secondary",
+      "links": [
+        { "label": "View the Cyberneticzoo page", "href": "https://cyberneticzoo.com/mazesolvers/1952-%e2%80%93-theseus-maze-solving-mouse-%e2%80%93-claude-shannon-american/" }
+      ]
+    },
+    {
+      "id": "timelapse-traces",
+      "section": "media",
+      "title": "Time-lapse traces",
+      "quote": "MOUSE SOLVES MAZE by trial and error on first attempt, as shown by route traced in top photo at left.",
+      "body": "To photograph the invisible, the Popular Science team taped a tiny lamp and battery to the mouse and left the shutter open. The first exposure records the whole fumbling search; the second records the direct learned run. The trace makes the difference between exploration and goal strategy visible in a single image.",
+      "source": "Popular Science, March 1952",
+      "page": "101",
+      "tags": ["film", "explore", "goal"],
+      "related": ["film", "explore", "goal", "walls"],
+      "image": "library/timelapse-trace.jpg",
+      "imageAlt": "Time-lapse photograph of the mouse's path through the maze.",
+      "kind": "secondary",
+      "links": [
+        { "label": "Read the article transcript", "href": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/sources/transcripts/popular-science-1952-this-mouse-is-smarter-than-you-are.md" }
+      ]
+    },
+    {
+      "id": "synthetic-voice",
+      "section": "media",
+      "title": "Shannon reads Shannon",
+      "quote": "This is a synthetic voice reconstruction, not a recording of Claude Shannon.",
+      "body": "This 7:30 audio is a voice reconstruction, not a recording. A ten-second sample of Shannon from the Bell Labs film was used to clone his voice, which then reads selected passages from the verified 1951 transcript. The reading keeps the argument but not the man; the page labels it accordingly and never autoplays.",
+      "source": "Theseus project, audio provenance",
+      "tags": ["audio", "explore"],
+      "related": ["audio", "explore", "memory"],
+      "kind": "replica",
+      "audio": "audio/shannon-1951-synthetic-voice.mp3",
+      "audioNote": "Synthetic reconstruction. Not an actual recording of Claude Shannon. 7:30, mono 24 kHz, 64 kbps.",
+      "links": [
+        { "label": "Read the audio provenance", "href": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/sources/transcripts/audio/README.md" },
+        { "label": "Download the MP3", "href": "audio/shannon-1951-synthetic-voice.mp3" }
+      ]
+    },
+    {
+      "id": "full-transcript",
+      "section": "media",
+      "title": "The full 1951 transcript",
+      "quote": "The source PDF is an image-only scan with no text layer. It was rendered at 300 dpi, passed through Tesseract OCR, and then proofread line by line against the page images; the text below follows the printed pages rather than the raw OCR.",
+      "body": "The verified transcript covers the Macy volume's cover and contents plus printed pages 173-180. It preserves Shannon's wording, the audience interruptions, figure descriptions, and even the printed compositor's error “to-that” on page 176. It is the citation base for every 1951 quote in this library.",
+      "source": "Shannon 1951 transcript, Theseus project",
+      "page": "173-180",
+      "tags": ["explore", "memory", "timeout"],
+      "related": ["explore", "memory", "timeout"],
+      "kind": "primary",
+      "links": [
+        { "label": "Read the full transcript", "href": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/sources/transcripts/shannon-1951-presentation-of-a-maze-solving-machine.md" },
+        { "label": "Read the source provenance", "href": "https://github.com/jpeckenpaugh/theseus-livive-net/blob/main/docs/sources/SOURCES.md" }
+      ]
+    }
+  ]
+}

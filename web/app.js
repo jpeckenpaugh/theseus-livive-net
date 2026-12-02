@@ -1,11 +1,41 @@
 import init, { Session, preset_names } from "./pkg/theseus_wasm.js";
+import { Sound } from "./audio.js";
+import { Records } from "./records.js";
+import { installMenuNav, focusFirst } from "./input.js";
+import { mountLibrary } from "./library.js";
 
 const N = 5;
 const MARGIN = 45;
 const CELL = 106;
 const RANDOM_SEED = 12345;
+const SETTINGS_KEY = "theseus.settings.v1";
 
 const DIR = ["N", "E", "S", "W"];
+
+const MAZE_META = {
+  getty: {
+    name: "Getty",
+    note: "The archive layout, rebuilt as a 5×5 partition board.",
+  },
+  trace: {
+    name: "Trace",
+    note: "A traced plan of the movable walls from the working notes.",
+  },
+  video1: {
+    name: "Film I",
+    note: "The first maze seen in the 1952 Bell Labs film.",
+  },
+  video2: {
+    name: "Film II",
+    note: "The second filmed layout, with a shifted goal.",
+  },
+  video2a: {
+    name: "Film IIa",
+    note: "A variant of the second filmed maze.",
+  },
+};
+
+/* ── DOM ─────────────────────────────────────────────────── */
 
 const canvas = document.querySelector("#maze");
 const ctx = canvas.getContext("2d");
@@ -13,6 +43,15 @@ const memoryCanvas = document.querySelector("#memory");
 const mctx = memoryCanvas.getContext("2d");
 const cutawayCanvas = document.querySelector("#cutaway");
 const cctx = cutawayCanvas.getContext("2d");
+const attractCanvas = document.querySelector("#attract");
+const actx = attractCanvas.getContext("2d");
+
+const screens = Object.fromEntries(
+  [...document.querySelectorAll("[data-screen]")].map((section) => [
+    section.dataset.screen,
+    section,
+  ]),
+);
 
 const presetSelect = document.querySelector("#preset");
 const speedInput = document.querySelector("#speed");
@@ -31,6 +70,8 @@ const statCell = document.querySelector("#stat-cell");
 const statHeading = document.querySelector("#stat-heading");
 const statMoves = document.querySelector("#stat-moves");
 const statGoal = document.querySelector("#stat-goal");
+const runModeLabel = document.querySelector("#run-mode-label");
+const runLive = document.querySelector("#run-live");
 const seedNote = document.querySelector("#seed-note");
 
 const btnExplore = document.querySelector("#btn-explore");
@@ -39,6 +80,99 @@ const btnStep = document.querySelector("#btn-step");
 const btnAuto = document.querySelector("#btn-auto");
 const btnResetMemory = document.querySelector("#btn-reset-memory");
 const btnRestart = document.querySelector("#btn-restart");
+const btnPause = document.querySelector("#btn-pause");
+
+const pauseOverlay = document.querySelector("#pause-overlay");
+const pauseSub = document.querySelector("#pause-sub");
+
+const recordsLine = document.querySelector("#records-line");
+const watchCards = document.querySelector("#watch-maze-cards");
+const playCards = document.querySelector("#play-maze-cards");
+
+const settingSfx = document.querySelector("#set-sfx");
+const settingMusic = document.querySelector("#set-music");
+const settingCrt = document.querySelector("#set-crt");
+const settingReduced = document.querySelector("#set-reduced-motion");
+
+/* ── settings ────────────────────────────────────────────── */
+
+const reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+const DEFAULT_SETTINGS = {
+  sfx: true,
+  music: false,
+  crt: true,
+  reducedMotion: reduceQuery.matches,
+};
+
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return { ...DEFAULT_SETTINGS };
+    const parsed = JSON.parse(raw);
+    return { ...DEFAULT_SETTINGS, ...parsed };
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+const settings = loadSettings();
+
+function persistSettings() {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    /* private mode */
+  }
+}
+
+function sfx(name) {
+  try {
+    Sound.sfx(name);
+  } catch (error) {
+    console.warn("sfx", error);
+  }
+}
+
+function ringBell() {
+  try {
+    Sound.bell();
+  } catch (error) {
+    console.warn("bell", error);
+  }
+}
+
+let audioReady = false;
+
+function ensureAudio() {
+  if (audioReady) return;
+  audioReady = true;
+  try {
+    Sound.init?.();
+    Sound.setSfxEnabled?.(settings.sfx);
+    Sound.setMusicEnabled?.(settings.music);
+    if (settings.music) Sound.startMusic?.("console");
+  } catch (error) {
+    console.warn("audio", error);
+  }
+}
+
+document.addEventListener("pointerdown", ensureAudio, { capture: true, once: true });
+document.addEventListener("keydown", ensureAudio, { capture: true, once: true });
+
+/* ── run state ───────────────────────────────────────────── */
+
+const state = {
+  screen: "boot",
+  mode: "watch",
+  maze: "video1",
+  policy: "historical",
+  paused: false,
+  completed: false,
+  recorded: false,
+  resumeAuto: false,
+  resultsTimer: null,
+  lastResults: null,
+};
 
 let session = null;
 let auto = false;
@@ -46,6 +180,13 @@ let timer = null;
 let currentView = "xray";
 let currentPolicy = "historical";
 let currentTurn = "cw";
+let wasmReady = false;
+let mazeIds = [];
+let runStats = freshStats();
+
+function freshStats() {
+  return { steps: 0, bumps: 0, started: 0 };
+}
 
 // Exposed for the browser console and integration tests.
 window.theseus = {
@@ -54,6 +195,9 @@ window.theseus = {
   },
   get view() {
     return currentView;
+  },
+  get screen() {
+    return state.screen;
   },
 };
 
@@ -65,6 +209,480 @@ const visual = {
 let bumpUntil = 0;
 let goalUntil = 0;
 let raf = null;
+
+/* ── router ──────────────────────────────────────────────── */
+
+let lastBackAt = 0;
+let disposeNav = null;
+
+function showScreen(name) {
+  if (!screens[name]) return;
+
+  if (name !== "title") stopAttract();
+
+  state.screen = name;
+  for (const [key, section] of Object.entries(screens)) {
+    const active = key === name;
+    section.hidden = !active;
+    section.classList.toggle("is-active", active);
+    section.setAttribute("aria-hidden", String(!active));
+  }
+  document.body.dataset.screen = name;
+
+  if (name === "title") {
+    refreshRecordsLine();
+    startAttract();
+  }
+  if (name === "watch-setup") {
+    updateMazeSelection();
+    syncWatchPolicy();
+  }
+  if (name === "play-setup") {
+    updateMazeSelection();
+  }
+  if (name === "library") {
+    mountLibraryScreen();
+  }
+
+  if (name !== "run" && name !== "boot") {
+    requestAnimationFrame(() => focusScreen(name));
+  }
+}
+
+function focusScreen(name) {
+  const root = screens[name];
+  if (!root) return;
+  try {
+    focusFirst(root);
+  } catch (error) {
+    console.warn("focusFirst", error);
+  }
+  const active = document.activeElement;
+  if (!active || !root.contains(active)) {
+    const first =
+      root.querySelector(".big-btn:not([disabled])") ||
+      root.querySelector(".menu-btn:not([disabled])") ||
+      root.querySelector(
+        "button:not([disabled]), input:not([disabled]), select:not([disabled])",
+      );
+    first?.focus({ preventScroll: true });
+  }
+}
+
+function goBack() {
+  const now = performance.now();
+  if (now - lastBackAt < 180) return;
+  lastBackAt = now;
+
+  const screen = state.screen;
+  if (screen === "run") {
+    if (state.paused) resumeRun();
+    else pauseRun();
+    return;
+  }
+  if (screen === "library" || screen === "settings" || screen === "results") {
+    sfx("click");
+    showScreen("title");
+    return;
+  }
+  if (screen === "watch-setup" || screen === "play-setup") {
+    sfx("click");
+    showScreen("title");
+  }
+}
+
+function announce(message) {
+  if (runLive) runLive.textContent = message;
+}
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  if (state.screen === "boot") return;
+  event.preventDefault();
+  if (state.screen === "run") {
+    if (state.paused) resumeRun();
+    else pauseRun();
+    return;
+  }
+  goBack();
+});
+
+function installNav() {
+  if (disposeNav) return;
+  try {
+    disposeNav = installMenuNav({
+      onBack: goBack,
+      isActive: () => state.screen !== "boot" && state.screen !== "run",
+    });
+  } catch (error) {
+    console.warn("installMenuNav", error);
+  }
+}
+
+/* ── settings chrome ─────────────────────────────────────── */
+
+function applyChrome() {
+  document.body.classList.toggle("crt-off", !settings.crt);
+  document.body.classList.toggle("reduce-motion", settings.reducedMotion);
+
+  if (settingSfx) settingSfx.checked = settings.sfx;
+  if (settingMusic) settingMusic.checked = settings.music;
+  if (settingCrt) settingCrt.checked = settings.crt;
+  if (settingReduced) settingReduced.checked = settings.reducedMotion;
+
+  try {
+    Sound.setSfxEnabled?.(settings.sfx);
+    Sound.setMusicEnabled?.(settings.music);
+  } catch (error) {
+    console.warn("audio settings", error);
+  }
+}
+
+/* ── records / library ───────────────────────────────────── */
+
+function refreshRecordsLine() {
+  if (!recordsLine) return;
+  if (!wasmReady) {
+    recordsLine.textContent = "WASM CORE OFFLINE";
+    return;
+  }
+  let line = "NO RECORDS YET";
+  try {
+    line = Records.bestLine?.() || line;
+  } catch (error) {
+    console.warn("records", error);
+  }
+  recordsLine.textContent = line;
+}
+
+async function mountLibraryScreen() {
+  const root = document.querySelector("#library-body");
+  if (!root) return;
+  root.innerHTML = "";
+  try {
+    await mountLibrary(root, { onClose: () => showScreen("title") });
+  } catch (error) {
+    console.error(error);
+    root.innerHTML =
+      '<p class="library-stub">The library could not be opened.</p>';
+  }
+}
+
+/* ── maze cards / setup ──────────────────────────────────── */
+
+function metaFor(id) {
+  return MAZE_META[id] || { name: id, note: "Historical maze layout." };
+}
+
+function buildMazeCards() {
+  const targets = [
+    [watchCards, "watch"],
+    [playCards, "play"],
+  ];
+  for (const [container] of targets) {
+    if (!container) continue;
+    container.innerHTML = "";
+    mazeIds.forEach((id, index) => {
+      const meta = metaFor(id);
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "maze-card";
+      card.dataset.maze = id;
+      card.setAttribute("aria-pressed", String(id === state.maze));
+      card.innerHTML = `
+        <span class="maze-index">${String(index + 1).padStart(2, "0")}</span>
+        <span class="maze-name">${meta.name}</span>
+        <span class="maze-key">${id}</span>
+        <span class="maze-note">${meta.note}</span>`;
+      card.addEventListener("click", () => {
+        selectMaze(id);
+        sfx("select");
+      });
+      container.append(card);
+    });
+  }
+}
+
+function selectMaze(id) {
+  state.maze = id;
+  updateMazeSelection();
+  if (presetSelect) presetSelect.value = id;
+}
+
+function updateMazeSelection() {
+  for (const card of document.querySelectorAll(".maze-card")) {
+    card.setAttribute("aria-pressed", String(card.dataset.maze === state.maze));
+  }
+}
+
+function buildPresetSelect() {
+  if (!presetSelect) return;
+  presetSelect.innerHTML = "";
+  for (const id of mazeIds) {
+    const option = document.createElement("option");
+    option.value = id;
+    option.textContent = metaFor(id).name;
+    presetSelect.append(option);
+  }
+  presetSelect.value = state.maze;
+}
+
+function syncWatchPolicy() {
+  for (const radio of document.querySelectorAll('input[name="watch-policy"]')) {
+    radio.checked = radio.value === state.policy;
+  }
+}
+
+/* ── attract loop ────────────────────────────────────────── */
+
+let attractSession = null;
+let attractRaf = null;
+let attractLast = 0;
+let attractAccum = 0;
+let attractSolvedAt = 0;
+
+function attractPreset() {
+  if (mazeIds.includes("video1")) return "video1";
+  return mazeIds[0] || "video1";
+}
+
+function makeAttractSession() {
+  if (attractSession) {
+    try {
+      attractSession.free();
+    } catch {
+      /* already gone */
+    }
+    attractSession = null;
+  }
+  attractSession = Session.from_preset(attractPreset(), 0, 24);
+  attractSession.set_turn_clockwise(true);
+  attractSession.set_random_seed(RANDOM_SEED);
+  attractSolvedAt = 0;
+  for (let i = 0; i < 6; i += 1) {
+    if (attractSession.status() !== 1) attractSession.step_autopilot();
+  }
+}
+
+function startAttract() {
+  if (!wasmReady) {
+    attractSession = null;
+    drawAttract();
+    return;
+  }
+  stopAttract();
+  try {
+    makeAttractSession();
+  } catch (error) {
+    console.warn("attract", error);
+    attractSession = null;
+    drawAttract();
+    return;
+  }
+  if (settings.reducedMotion) {
+    drawAttract();
+    return;
+  }
+  attractLast = performance.now();
+  attractAccum = 0;
+  attractRaf = requestAnimationFrame(attractFrame);
+}
+
+function stopAttract() {
+  if (attractRaf !== null) {
+    cancelAnimationFrame(attractRaf);
+    attractRaf = null;
+  }
+  if (attractSession) {
+    try {
+      attractSession.free();
+    } catch {
+      /* already gone */
+    }
+    attractSession = null;
+  }
+  attractSolvedAt = 0;
+}
+
+function attractFrame(now) {
+  attractRaf = null;
+  if (state.screen !== "title" || !attractSession) return;
+
+  const delta = attractLast ? Math.min(600, now - attractLast) : 0;
+  attractLast = now;
+  attractAccum += delta;
+
+  if (attractSession.status() === 1) {
+    if (!attractSolvedAt) attractSolvedAt = now;
+    if (now - attractSolvedAt > 1700) {
+      makeAttractSession();
+      attractAccum = 0;
+    }
+  } else if (attractAccum > 440) {
+    attractAccum = 0;
+    attractSession.step_autopilot();
+  }
+
+  drawAttract();
+  attractRaf = requestAnimationFrame(attractFrame);
+}
+
+function drawAttract() {
+  const w = attractCanvas.width;
+  const h = attractCanvas.height;
+  const margin = 30;
+  const size = Math.min(w, h) - margin * 2;
+  const x0 = (w - size) / 2;
+  const y0 = (h - size) / 2;
+  const cell = size / N;
+
+  actx.clearRect(0, 0, w, h);
+
+  const bg = actx.createRadialGradient(w / 2, h / 2, 30, w / 2, h / 2, w * 0.72);
+  bg.addColorStop(0, "#121a1a");
+  bg.addColorStop(1, "#080b0b");
+  actx.fillStyle = bg;
+  actx.fillRect(0, 0, w, h);
+
+  if (!attractSession) {
+    actx.fillStyle = "rgba(154,141,123,0.8)";
+    actx.font = "10px 'Avenir Next', system-ui, sans-serif";
+    actx.textAlign = "center";
+    actx.fillText("WASM CORE UNAVAILABLE", w / 2, h / 2);
+    return;
+  }
+
+  // Service grid under the floor.
+  actx.strokeStyle = "rgba(116,224,230,0.07)";
+  actx.lineWidth = 1;
+  for (let i = 0; i <= N; i += 1) {
+    actx.beginPath();
+    actx.moveTo(x0 + i * cell, y0);
+    actx.lineTo(x0 + i * cell, y0 + size);
+    actx.stroke();
+    actx.beginPath();
+    actx.moveTo(x0, y0 + i * cell);
+    actx.lineTo(x0 + size, y0 + i * cell);
+    actx.stroke();
+  }
+
+  // Reed switches.
+  for (let i = 0; i < 25; i += 1) {
+    const col = i % N;
+    const row = Math.floor(i / N);
+    const cx = x0 + col * cell + cell / 2;
+    const cy = y0 + row * cell + cell / 2;
+    const active = i === attractSession.position();
+    actx.fillStyle = active ? "rgba(116,224,230,0.2)" : "rgba(116,224,230,0.03)";
+    actx.beginPath();
+    actx.arc(cx, cy, cell * 0.14, 0, Math.PI * 2);
+    actx.fill();
+    actx.fillStyle = active ? "#74e0e6" : "rgba(116,224,230,0.4)";
+    actx.beginPath();
+    actx.arc(cx, cy, 2.4, 0, Math.PI * 2);
+    actx.fill();
+  }
+
+  // Memory arrows.
+  for (let i = 0; i < 25; i += 1) {
+    const col = i % N;
+    const row = Math.floor(i / N);
+    const cx = x0 + col * cell + cell / 2;
+    const cy = y0 + row * cell + cell / 2;
+    const current = i === attractSession.position();
+    drawMemoryArrow(
+      actx,
+      cx,
+      cy,
+      attractSession.memory_at(i),
+      cell * 0.26,
+      current ? "rgba(201,182,255,0.95)" : "rgba(157,140,255,0.4)",
+    );
+  }
+
+  // Goal.
+  const goalIndex = attractSession.goal();
+  const gx = x0 + (goalIndex % N) * cell + cell / 2;
+  const gy = y0 + Math.floor(goalIndex / N) * cell + cell / 2;
+  const glow = actx.createRadialGradient(gx, gy, 2, gx, gy, cell * 0.58);
+  glow.addColorStop(0, "rgba(243,201,105,0.5)");
+  glow.addColorStop(1, "rgba(243,201,105,0)");
+  actx.fillStyle = glow;
+  actx.beginPath();
+  actx.arc(gx, gy, cell * 0.58, 0, Math.PI * 2);
+  actx.fill();
+  actx.strokeStyle = "#f3c969";
+  actx.lineWidth = 2.5;
+  actx.beginPath();
+  actx.arc(gx, gy, cell * 0.22, 0, Math.PI * 2);
+  actx.stroke();
+  actx.fillStyle = "#f3c969";
+  actx.beginPath();
+  actx.arc(gx, gy, 3, 0, Math.PI * 2);
+  actx.fill();
+
+  // Walls.
+  actx.strokeStyle = "#c9a96a";
+  actx.lineWidth = 4.5;
+  actx.lineCap = "round";
+  actx.lineJoin = "round";
+  for (let i = 0; i < 25; i += 1) {
+    const col = i % N;
+    const row = Math.floor(i / N);
+    const px = x0 + col * cell;
+    const py = y0 + row * cell;
+    const walls = attractSession.cell_walls(i);
+    actx.beginPath();
+    if (walls & 1) {
+      actx.moveTo(px, py);
+      actx.lineTo(px + cell, py);
+    }
+    if (walls & 8) {
+      actx.moveTo(px, py);
+      actx.lineTo(px, py + cell);
+    }
+    if (row === N - 1 && walls & 4) {
+      actx.moveTo(px, py + cell);
+      actx.lineTo(px + cell, py + cell);
+    }
+    if (col === N - 1 && walls & 2) {
+      actx.moveTo(px + cell, py);
+      actx.lineTo(px + cell, py + cell);
+    }
+    actx.stroke();
+  }
+
+  // Mouse.
+  const pos = attractSession.position();
+  const mx = x0 + (pos % N) * cell + cell / 2;
+  const my = y0 + Math.floor(pos / N) * cell + cell / 2;
+  actx.save();
+  actx.translate(mx, my);
+  actx.rotate(headingAngle(attractSession.heading()));
+  actx.shadowColor = "rgba(116,224,230,0.85)";
+  actx.shadowBlur = 12;
+  actx.fillStyle = "#74e0e6";
+  actx.beginPath();
+  actx.moveTo(cell * 0.28, 0);
+  actx.lineTo(-cell * 0.18, cell * 0.18);
+  actx.lineTo(-cell * 0.1, 0);
+  actx.lineTo(-cell * 0.18, -cell * 0.18);
+  actx.closePath();
+  actx.fill();
+  actx.shadowBlur = 0;
+  actx.restore();
+
+  actx.fillStyle = "rgba(154,141,123,0.65)";
+  actx.font = "8px 'SF Mono', Menlo, monospace";
+  actx.textAlign = "left";
+  actx.fillText(
+    `MODE ${attractSession.mode() === 1 ? "GOAL" : "EXPLORE"} · ${attractSession.run_moves()} MOVES`,
+    x0,
+    y0 + size + 18,
+  );
+}
+
+/* ── view / policy / turn / tabs ─────────────────────────── */
 
 function isXray() {
   return currentView === "xray";
@@ -86,6 +704,7 @@ function setView(view) {
 
 function setPolicy(policy) {
   currentPolicy = policy;
+  state.policy = policy;
   for (const button of policyButtons) {
     button.classList.toggle("active", button.dataset.policy === policy);
   }
@@ -111,6 +730,8 @@ function setTab(tab) {
   }
   render();
 }
+
+/* ── simulation loop ─────────────────────────────────────── */
 
 function resetVisual() {
   visual.x = null;
@@ -147,34 +768,45 @@ function delayFromSpeed() {
 }
 
 function setAuto(next) {
-  auto = next;
+  const want =
+    Boolean(next) &&
+    session !== null &&
+    session.status() !== 1 &&
+    !state.paused &&
+    !state.completed;
+  auto = want;
   btnAuto.classList.toggle("active", auto);
-  btnAuto.textContent = auto ? "Pause" : "Auto";
+  btnAuto.setAttribute("aria-pressed", String(auto));
   if (timer !== null) {
     clearTimeout(timer);
     timer = null;
   }
-  if (auto) {
-    schedule();
-  }
+  if (auto) schedule();
 }
 
 function schedule() {
-  if (!auto || session === null) return;
+  if (!auto || session === null || state.paused || state.completed) return;
 
   if (session.status() === 1) {
-    setAuto(false);
+    finishSolved();
     return;
   }
 
-  const advanced = currentPolicy === "random"
-    ? session.step_random()
-    : session.step_autopilot();
+  const advanced =
+    currentPolicy === "random"
+      ? session.step_random()
+      : session.step_autopilot();
 
+  noteStep();
   afterStep();
   render();
 
-  if (!advanced || session.status() === 1) {
+  if (session.status() === 1) {
+    finishSolved();
+    return;
+  }
+
+  if (!advanced) {
     setAuto(false);
     return;
   }
@@ -183,15 +815,22 @@ function schedule() {
 }
 
 function stepOnce() {
-  if (session === null) return;
+  if (session === null || state.completed) return;
   if (session.status() === 1) return;
   if (currentPolicy === "random") {
     session.step_random();
   } else {
     session.step_autopilot();
   }
+  noteStep();
   afterStep();
   render();
+  if (session.status() === 1) finishSolved();
+}
+
+function noteStep() {
+  runStats.steps += 1;
+  if (session.last_bumped()) runStats.bumps += 1;
 }
 
 function afterStep() {
@@ -232,8 +871,10 @@ function visualSettled() {
   if (visual.x === null) return true;
   const target = targetVisual();
   const angleDelta = Math.abs(target.angle - visual.angle);
-  return Math.hypot(target.x - visual.x, target.y - visual.y) < 0.6
-    && (angleDelta < 0.02 || Math.abs(angleDelta - Math.PI * 2) < 0.02);
+  return (
+    Math.hypot(target.x - visual.x, target.y - visual.y) < 0.6 &&
+    (angleDelta < 0.02 || Math.abs(angleDelta - Math.PI * 2) < 0.02)
+  );
 }
 
 function ensureXrayLoop() {
@@ -251,14 +892,16 @@ function xrayFrame() {
   drawCutaway();
 
   if (
-    auto
-    || !visualSettled()
-    || performance.now() < bumpUntil
-    || performance.now() < goalUntil
+    auto ||
+    !visualSettled() ||
+    performance.now() < bumpUntil ||
+    performance.now() < goalUntil
   ) {
     ensureXrayLoop();
   }
 }
+
+/* ── drawing helpers ─────────────────────────────────────── */
 
 function drawMemoryArrow(g, cx, cy, dir, scale, color) {
   const dx = [0, 1, 0, -1][dir] * scale;
@@ -458,7 +1101,9 @@ function drawUnderside() {
     const rx = x0 + i * pitch + 2;
     const active = i === current;
     for (let k = 0; k < 2; k += 1) {
-      ctx.fillStyle = active ? "rgba(183,211,122,0.95)" : "rgba(183,211,122,0.24)";
+      ctx.fillStyle = active
+        ? "rgba(183,211,122,0.95)"
+        : "rgba(183,211,122,0.24)";
       ctx.fillRect(rx + k * 6.5, stripY, 5, 10);
       ctx.strokeStyle = "rgba(8,14,10,0.8)";
       ctx.lineWidth = 0.7;
@@ -745,7 +1390,10 @@ function drawMaze() {
   // Cell tint and memory arrows.
   for (let i = 0; i < 25; i += 1) {
     const p = cellPos(i);
-    ctx.fillStyle = (p.row + p.col) % 2 === 0 ? "rgba(255,255,255,0.012)" : "rgba(0,0,0,0.05)";
+    ctx.fillStyle =
+      (p.row + p.col) % 2 === 0
+        ? "rgba(255,255,255,0.012)"
+        : "rgba(0,0,0,0.05)";
     ctx.fillRect(p.x, p.y, CELL, CELL);
 
     if (showMemory.checked) {
@@ -772,7 +1420,14 @@ function drawMaze() {
 
   // Goal.
   const goal = cellPos(session.goal());
-  const goalGlow = ctx.createRadialGradient(goal.cx, goal.cy, 2, goal.cx, goal.cy, 34);
+  const goalGlow = ctx.createRadialGradient(
+    goal.cx,
+    goal.cy,
+    2,
+    goal.cx,
+    goal.cy,
+    34,
+  );
   goalGlow.addColorStop(0, "rgba(243,201,105,0.55)");
   goalGlow.addColorStop(1, "rgba(243,201,105,0)");
   ctx.fillStyle = goalGlow;
@@ -924,6 +1579,37 @@ function drawMemoryPanel() {
   }
 }
 
+function updateHud() {
+  if (session === null) return;
+
+  const solved = session.status() === 1;
+  const modeName = state.mode === "watch" ? "Watch" : "Play";
+  const phase = session.mode() === 1 ? "Goal" : "Explore";
+
+  let status = "Ready";
+  if (solved) status = "Solved";
+  else if (state.paused) status = "Paused";
+  else if (state.completed) status = "Ended";
+  else if (auto) status = "Running";
+
+  runModeLabel.textContent = modeName;
+  statMode.textContent = `${modeName} · ${phase}`;
+  statStatus.textContent = status;
+  statStatus.style.color = solved
+    ? "var(--gold)"
+    : state.paused
+      ? "var(--brass)"
+      : "var(--ink)";
+
+  const index = session.position();
+  const row = Math.floor(index / N);
+  const col = index % N;
+  statCell.textContent = `(${row},${col})`;
+  statHeading.textContent = DIR[session.heading()];
+  statMoves.textContent = String(session.run_moves());
+  statGoal.textContent = `${session.goal_moves()} / 24`;
+}
+
 function render() {
   if (session === null) return;
 
@@ -937,17 +1623,7 @@ function render() {
     drawCutaway();
   }
 
-  const index = session.position();
-  const row = Math.floor(index / N);
-  const col = index % N;
-
-  statMode.textContent = session.mode() === 1 ? "Goal" : "Explore";
-  statStatus.textContent = session.status() === 1 ? "Solved" : "Running";
-  statStatus.style.color = session.status() === 1 ? "var(--gold)" : "var(--ink)";
-  statCell.textContent = `(${row},${col})`;
-  statHeading.textContent = DIR[session.heading()];
-  statMoves.textContent = String(session.run_moves());
-  statGoal.textContent = `${session.goal_moves()} / 24`;
+  updateHud();
 
   if (isXray()) {
     ensureXrayLoop();
@@ -957,14 +1633,249 @@ function render() {
   }
 }
 
+/* ── sessions and run flow ───────────────────────────────── */
+
+function selectedPresetFor(name) {
+  if (mazeIds.includes(name)) return name;
+  if (mazeIds.length > 0) return mazeIds[0];
+  return name || "video1";
+}
+
 function newSession(name) {
   setAuto(false);
-  session = Session.from_preset(name, 0, 24);
+  const preset = selectedPresetFor(name);
+  if (session) {
+    try {
+      session.free();
+    } catch {
+      /* ignore */
+    }
+    session = null;
+  }
+  session = Session.from_preset(preset, 0, 24);
   session.set_turn_clockwise(currentTurn === "cw");
   session.set_random_seed(RANDOM_SEED);
+  state.maze = preset;
+  if (presetSelect) presetSelect.value = preset;
+  updateMazeSelection();
   resetVisual();
   render();
 }
+
+function beginRun(mode) {
+  ensureAudio();
+  if (!wasmReady) {
+    announce("WASM core offline.");
+    if (recordsLine) recordsLine.textContent = "WASM CORE OFFLINE";
+    return;
+  }
+  state.mode = mode;
+  state.paused = false;
+  state.completed = false;
+  state.recorded = false;
+  state.resumeAuto = false;
+  if (state.resultsTimer !== null) {
+    clearTimeout(state.resultsTimer);
+    state.resultsTimer = null;
+  }
+  runStats = freshStats();
+  runStats.started = performance.now();
+  hidePause();
+  closePanel();
+
+  newSession(state.maze);
+  setPolicy(state.policy);
+  setView(currentView);
+  showScreen("run");
+  updateHud();
+
+  if (mode === "watch") {
+    setAuto(true);
+  }
+  announce(mode === "watch" ? "Watch run started." : "Play run started.");
+  sfx("start");
+}
+
+function restartRun() {
+  if (session === null) return;
+  if (state.resultsTimer !== null) {
+    clearTimeout(state.resultsTimer);
+    state.resultsTimer = null;
+  }
+  state.completed = false;
+  state.recorded = false;
+  state.paused = false;
+  state.resumeAuto = false;
+  runStats = freshStats();
+  runStats.started = performance.now();
+  hidePause();
+  newSession(state.maze);
+  setPolicy(state.policy);
+  setView(currentView);
+  showScreen("run");
+  updateHud();
+  if (state.mode === "watch") setAuto(true);
+  announce("Run restarted.");
+  sfx("start");
+}
+
+function pauseRun() {
+  if (state.screen !== "run" || state.paused || state.completed) return;
+  state.paused = true;
+  state.resumeAuto = auto;
+  setAuto(false);
+  showPause();
+  updateHud();
+  announce("Run paused.");
+  sfx("click");
+}
+
+function resumeRun() {
+  if (!state.paused) return;
+  state.paused = false;
+  hidePause();
+  updateHud();
+  if (state.resumeAuto) setAuto(true);
+  announce("Run resumed.");
+  sfx("click");
+}
+
+function showPause() {
+  pauseOverlay.hidden = false;
+  pauseSub.textContent =
+    state.mode === "watch"
+      ? "The relay train is holding the watch run."
+      : "The relay train is holding your run.";
+  requestAnimationFrame(() => {
+    const first = pauseOverlay.querySelector("button");
+    first?.focus({ preventScroll: true });
+  });
+}
+
+function hidePause() {
+  if (pauseOverlay) pauseOverlay.hidden = true;
+}
+
+function closePanel() {
+  document.body.classList.remove("panel-open");
+}
+
+function noteResult(solved) {
+  if (session === null) return null;
+
+  const entry = {
+    maze: state.maze,
+    policy: currentPolicy,
+    // Records uses the simulation phase ("explore"/"goal") to rank runs.
+    mode: session.mode() === 1 ? "goal" : "explore",
+    shellMode: state.mode,
+    steps: runStats.steps,
+    moves: session.run_moves(),
+    bumps: runStats.bumps,
+    solved,
+  };
+
+  if (!state.recorded) {
+    state.recorded = true;
+    try {
+      Records.record(entry);
+    } catch (error) {
+      console.warn("records", error);
+    }
+  }
+
+  const result = { ...entry, goalEntries: session.goal_moves() };
+  state.lastResults = result;
+  return result;
+}
+
+function finishSolved() {
+  if (state.completed) return;
+  state.completed = true;
+  setAuto(false);
+  ringBell();
+  announce("Bell rung. The maze is solved.");
+  const result = noteResult(true);
+  const delay = settings.reducedMotion ? 200 : 950;
+  if (state.resultsTimer !== null) clearTimeout(state.resultsTimer);
+  state.resultsTimer = setTimeout(() => {
+    state.resultsTimer = null;
+    if (state.screen === "run" && state.completed) showResults(result);
+  }, delay);
+  render();
+}
+
+function finishRun() {
+  if (state.screen !== "run") return;
+  state.paused = false;
+  hidePause();
+  setAuto(false);
+  state.completed = true;
+  const result = noteResult(false);
+  showResults(result);
+  sfx("click");
+}
+
+function showResults(result) {
+  if (!result) return;
+
+  const solved = result.solved;
+  document.querySelector("#results-eyebrow").textContent = solved
+    ? "Run complete · bell rung"
+    : "Run complete · stopped";
+  document.querySelector("#results-title").textContent = solved
+    ? "RING THE BELL"
+    : "RUN ENDED";
+
+  const mazeName = metaFor(result.maze).name;
+  document.querySelector("#results-sub").textContent = solved
+    ? `Theseus found the goal in ${result.moves} moves after ${result.steps} decisions.`
+    : "The relay train stopped before the goal. The learned memory is preserved until you restart or reset it.";
+
+  const rows = [
+    ["Steps", String(result.steps), false],
+    ["Moves", String(result.moves), false],
+    ["Bumps", String(result.bumps), false],
+    ["Goal entries", `${result.goalEntries} / 24`, false],
+    ["Maze", mazeName, true],
+    [
+      "Policy",
+      result.policy === "random" ? "Random walker" : "Historical",
+      true,
+    ],
+  ];
+
+  document.querySelector("#results-stats").innerHTML = rows
+    .map(
+      ([label, value, small]) =>
+        `<div><dt>${label}</dt><dd${small ? ' class="small"' : ""}>${value}</dd></div>`,
+    )
+    .join("");
+
+  showScreen("results");
+  refreshRecordsLine();
+  announce(
+    solved
+      ? `Run complete. ${result.moves} moves. Bell rung.`
+      : "Run ended before the goal.",
+  );
+}
+
+function replayRun() {
+  beginRun(state.mode);
+}
+
+function nextMaze() {
+  if (mazeIds.length === 0) {
+    showScreen(state.mode === "watch" ? "watch-setup" : "play-setup");
+    return;
+  }
+  const current = mazeIds.indexOf(state.maze);
+  state.maze = mazeIds[(current + 1) % mazeIds.length];
+  beginRun(state.mode);
+}
+
+/* ── canvas interaction ──────────────────────────────────── */
 
 function stopAndEdit() {
   setAuto(false);
@@ -983,7 +1894,7 @@ function wallDirectionAt(x, y, index) {
 }
 
 canvas.addEventListener("click", (event) => {
-  if (session === null) return;
+  if (session === null || state.completed) return;
 
   const rect = canvas.getBoundingClientRect();
   const scaleX = canvas.width / rect.width;
@@ -1002,17 +1913,19 @@ canvas.addEventListener("click", (event) => {
     session.place_mouse(index);
     render();
     ensureXrayLoop();
+    sfx("select");
     return;
   }
 
   stopAndEdit();
   session.toggle_wall(index, dir);
   render();
+  sfx("click");
 });
 
 canvas.addEventListener("contextmenu", (event) => {
   event.preventDefault();
-  if (session === null) return;
+  if (session === null || state.completed) return;
 
   const rect = canvas.getBoundingClientRect();
   const scaleX = canvas.width / rect.width;
@@ -1027,6 +1940,7 @@ canvas.addEventListener("contextmenu", (event) => {
   stopAndEdit();
   session.set_goal(row * N + col);
   render();
+  sfx("goal");
 });
 
 function memoryCellFromEvent(event) {
@@ -1043,7 +1957,7 @@ function memoryCellFromEvent(event) {
 }
 
 memoryCanvas.addEventListener("click", (event) => {
-  if (session === null) return;
+  if (session === null || state.completed) return;
   const index = memoryCellFromEvent(event);
   if (index === null) return;
   setAuto(false);
@@ -1053,7 +1967,7 @@ memoryCanvas.addEventListener("click", (event) => {
 
 memoryCanvas.addEventListener("contextmenu", (event) => {
   event.preventDefault();
-  if (session === null) return;
+  if (session === null || state.completed) return;
   const index = memoryCellFromEvent(event);
   if (index === null) return;
   setAuto(false);
@@ -1061,60 +1975,91 @@ memoryCanvas.addEventListener("contextmenu", (event) => {
   render();
 });
 
+/* ── controls ────────────────────────────────────────────── */
+
 btnExplore.addEventListener("click", () => {
+  if (session === null) return;
   setAuto(false);
   session.reset_explore(0);
   resetVisual();
   render();
   setAuto(true);
+  sfx("start");
 });
 
 btnGoal.addEventListener("click", () => {
+  if (session === null) return;
   setAuto(false);
   session.reset_goal(0);
   resetVisual();
   render();
   setAuto(true);
+  sfx("start");
 });
 
 btnStep.addEventListener("click", () => {
   setAuto(false);
   stepOnce();
+  sfx("click");
 });
 
 btnAuto.addEventListener("click", () => {
+  ensureAudio();
+  if (state.paused) {
+    resumeRun();
+    return;
+  }
   setAuto(!auto);
+  sfx("click");
 });
 
 btnResetMemory.addEventListener("click", () => {
+  if (session === null) return;
   setAuto(false);
   session.reset_memory(1);
   session.reset_explore(0);
   resetVisual();
   render();
+  sfx("click");
 });
 
 btnRestart.addEventListener("click", () => {
-  setAuto(false);
-  session.restart();
-  resetVisual();
-  render();
+  restartRun();
+  sfx("click");
+});
+
+btnPause.addEventListener("click", () => {
+  pauseRun();
 });
 
 presetSelect.addEventListener("change", () => {
-  newSession(presetSelect.value);
+  state.maze = presetSelect.value;
+  state.completed = false;
+  state.recorded = false;
+  runStats = freshStats();
+  runStats.started = performance.now();
+  newSession(state.maze);
+  updateMazeSelection();
+  if (state.mode === "watch" && state.screen === "run") setAuto(true);
 });
 
 for (const button of viewButtons) {
-  button.addEventListener("click", () => setView(button.dataset.view));
+  button.addEventListener("click", () => {
+    setView(button.dataset.view);
+    sfx("click");
+  });
 }
 
 for (const button of policyButtons) {
-  button.addEventListener("click", () => setPolicy(button.dataset.policy));
+  button.addEventListener("click", () => {
+    setPolicy(button.dataset.policy);
+    sfx("select");
+  });
 }
 
 turnToggle.addEventListener("click", () => {
   setTurn(currentTurn === "cw" ? "ccw" : "cw");
+  sfx("click");
 });
 
 for (const button of tabButtons) {
@@ -1126,7 +2071,7 @@ panelToggle.addEventListener("click", () => {
 });
 
 panelClose.addEventListener("click", () => {
-  document.body.classList.remove("panel-open");
+  closePanel();
 });
 
 xrayOpacity.addEventListener("input", () => {
@@ -1144,29 +2089,291 @@ speedInput.addEventListener("input", () => {
   }
 });
 
-async function boot() {
-  await init();
+/* ── global navigation controls ──────────────────────────── */
 
-  const names = preset_names().split(",");
-  for (const name of names) {
-    const option = document.createElement("option");
-    option.value = name;
-    option.textContent = name;
-    presetSelect.append(option);
+for (const button of document.querySelectorAll("[data-nav]")) {
+  button.addEventListener("click", () => {
+    ensureAudio();
+    sfx("click");
+    showScreen(button.dataset.nav);
+  });
+}
+
+for (const button of document.querySelectorAll("[data-back]")) {
+  button.addEventListener("click", () => {
+    ensureAudio();
+    sfx("click");
+    goBack();
+  });
+}
+
+for (const radio of document.querySelectorAll('input[name="watch-policy"]')) {
+  radio.addEventListener("change", () => {
+    if (!radio.checked) return;
+    state.policy = radio.value;
+    sfx("select");
+  });
+}
+
+document.querySelector("#watch-start").addEventListener("click", () => {
+  ensureAudio();
+  const checked = document.querySelector('input[name="watch-policy"]:checked');
+  state.policy = checked ? checked.value : "historical";
+  beginRun("watch");
+});
+
+document.querySelector("#play-start").addEventListener("click", () => {
+  ensureAudio();
+  beginRun("play");
+});
+
+/* pause overlay */
+document.querySelector("#pause-resume").addEventListener("click", resumeRun);
+document.querySelector("#pause-restart").addEventListener("click", () => {
+  sfx("click");
+  restartRun();
+});
+document.querySelector("#pause-finish").addEventListener("click", finishRun);
+document.querySelector("#pause-library").addEventListener("click", () => {
+  sfx("click");
+  state.paused = false;
+  hidePause();
+  showScreen("library");
+});
+document.querySelector("#pause-settings").addEventListener("click", () => {
+  sfx("click");
+  state.paused = false;
+  hidePause();
+  showScreen("settings");
+});
+document.querySelector("#pause-title").addEventListener("click", () => {
+  sfx("click");
+  state.paused = false;
+  hidePause();
+  showScreen("title");
+});
+
+/* results */
+document.querySelector("#results-replay").addEventListener("click", () => {
+  ensureAudio();
+  replayRun();
+});
+document.querySelector("#results-next").addEventListener("click", () => {
+  sfx("click");
+  nextMaze();
+});
+document.querySelector("#results-library").addEventListener("click", () => {
+  sfx("click");
+  showScreen("library");
+});
+document.querySelector("#results-title-btn").addEventListener("click", () => {
+  sfx("click");
+  showScreen("title");
+});
+
+/* library */
+document.querySelector("#library-back").addEventListener("click", () => {
+  sfx("click");
+  showScreen("title");
+});
+
+/* settings */
+settingSfx.addEventListener("change", () => {
+  ensureAudio();
+  settings.sfx = settingSfx.checked;
+  persistSettings();
+  try {
+    Sound.setSfxEnabled?.(settings.sfx);
+  } catch (error) {
+    console.warn(error);
   }
-  presetSelect.value = names.includes("video1") ? "video1" : names[0];
+  if (settings.sfx) sfx("click");
+});
+
+settingMusic.addEventListener("change", () => {
+  ensureAudio();
+  settings.music = settingMusic.checked;
+  persistSettings();
+  try {
+    Sound.setMusicEnabled?.(settings.music);
+    if (settings.music) Sound.startMusic?.("console");
+    else Sound.stopMusic?.();
+  } catch (error) {
+    console.warn(error);
+  }
+});
+
+settingCrt.addEventListener("change", () => {
+  settings.crt = settingCrt.checked;
+  persistSettings();
+  applyChrome();
+  sfx("click");
+});
+
+settingReduced.addEventListener("change", () => {
+  settings.reducedMotion = settingReduced.checked;
+  persistSettings();
+  applyChrome();
+  if (state.screen === "title") startAttract();
+  sfx("click");
+});
+
+/* ── boot ────────────────────────────────────────────────── */
+
+const BOOT_LINES = [
+  ["RELAY CHECK", "PASS"],
+  ["25 CELLS · 50 MEMORY RELAYS", "PASS"],
+  ["CARRIAGE", "PASS"],
+  ["REED MATRIX", "PASS"],
+  ["WASM CORE", "LOADING"],
+  ["READY", ""],
+];
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function addBootLine(label, value, kind) {
+  const log = document.querySelector("#boot-log");
+  const line = document.createElement("div");
+  line.className = "boot-line";
+  if (kind === "done") line.classList.add("done");
+  if (kind === "fault") line.classList.add("fault");
+  const labelEl = document.createElement("span");
+  labelEl.className = "boot-label";
+  labelEl.textContent = label;
+  const dots = document.createElement("span");
+  dots.className = "boot-dots";
+  const valueEl = document.createElement("span");
+  valueEl.className = "boot-value";
+  valueEl.textContent = value;
+  line.append(labelEl, dots, valueEl);
+  log.append(line);
+}
+
+async function bootSequence() {
+  showScreen("boot");
+
+  let skipped = false;
+  const skip = () => {
+    skipped = true;
+  };
+  const onKey = (event) => {
+    if (event.key === "Enter" || event.key === " " || event.key === "Escape") {
+      if (!skipped) event.preventDefault();
+      skip();
+    }
+  };
+
+  screens.boot.addEventListener("click", skip);
+  window.addEventListener("keydown", onKey);
+
+  const log = document.querySelector("#boot-log");
+  log.textContent = "";
+
+  let wasmOk = false;
+  const initPromise = init()
+    .then(() => {
+      wasmOk = true;
+      return true;
+    })
+    .catch((error) => {
+      console.error(error);
+      return false;
+    });
+
+  for (const [label, value] of BOOT_LINES) {
+    if (!skipped && !settings.reducedMotion) await wait(190);
+
+    if (label === "WASM CORE") {
+      const ok = await initPromise;
+      wasmOk = Boolean(ok);
+      addBootLine(label, wasmOk ? "PASS" : "FAULT", wasmOk ? "done" : "fault");
+      continue;
+    }
+
+    if (label === "READY") {
+      if (wasmOk) {
+        if (!skipped && !settings.reducedMotion) await wait(340);
+        addBootLine(label, "READY", "done");
+      } else {
+        addBootLine(label, "OFFLINE", "fault");
+      }
+      continue;
+    }
+
+    addBootLine(label, value);
+  }
+
+  screens.boot.removeEventListener("click", skip);
+  window.removeEventListener("keydown", onKey);
+
+  wasmReady = wasmOk;
+
+  if (wasmOk) {
+    afterWasmReady();
+  } else {
+    installNav();
+    refreshRecordsLine();
+    recordsLine.textContent = "WASM CORE OFFLINE";
+  }
+
+  if (!wasmOk && !settings.reducedMotion) await wait(1100);
+  showScreen("title");
+}
+
+function afterWasmReady() {
+  const names = preset_names()
+    .split(",")
+    .map((name) => name.trim())
+    .filter(Boolean);
+
+  const ordered = ["getty", "trace", "video1", "video2", "video2a"].filter(
+    (id) => names.includes(id),
+  );
+  mazeIds = ordered.length > 0 ? ordered : names;
+  if (mazeIds.length === 0) mazeIds = ["video1"];
+
+  if (!mazeIds.includes(state.maze)) {
+    state.maze = mazeIds.includes("video1") ? "video1" : mazeIds[0];
+  }
+
+  buildPresetSelect();
+  buildMazeCards();
+
+  if (session) {
+    try {
+      session.free();
+    } catch {
+      /* ignore */
+    }
+    session = null;
+  }
 
   setView("xray");
   setPolicy("historical");
   setTurn("cw");
   setTab("memory");
-
   seedNote.textContent = `random seed: ${RANDOM_SEED}`;
-  newSession(presetSelect.value);
+
+  try {
+    newSession(state.maze);
+  } catch (error) {
+    console.error(error);
+    wasmReady = false;
+    recordsLine.textContent = "WASM CORE FAULT";
+  }
+
+  applyChrome();
+  installNav();
+  refreshRecordsLine();
 }
 
-boot().catch((error) => {
+/* ── go ──────────────────────────────────────────────────── */
+
+applyChrome();
+bootSequence().catch((error) => {
   console.error(error);
-  statStatus.textContent = "WASM failed to load";
-  statStatus.style.color = "var(--danger)";
+  recordsLine.textContent = "BOOT FAULT";
+  showScreen("title");
 });

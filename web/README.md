@@ -1,7 +1,8 @@
 # Theseus browser demo
 
-Static renderer over `crates/theseus-wasm`, which wraps the `no_std` core in
-`lib.rs`. The rules live in Rust; `app.js` only draws and dispatches events.
+Static game-shell over `crates/theseus-wasm`, which wraps the `no_std` Rust core
+in `lib.rs`. The rules live in Rust; the JavaScript draws state and drives the
+screen flow.
 
 ## Build
 
@@ -30,23 +31,52 @@ toolchain is needed in CI. `web/CNAME` points the site at
 ./scripts/serve.sh          # http://localhost:8765
 ```
 
-Open the page and use:
+## Flow
 
-- **Top / X-ray** — X-ray is the default: the floor fades to reveal the X–Y
-  gantry, electromagnet carriage, reed-switch matrix, and memory-relay strip.
-- **Explore** — restore memory-free exploration and auto-run.
-- **Goal run** — follow the learned vector field from the start cell.
-- **Step / Auto** — advance one decision or play continuously.
-- **Historical / Random** — switch between the historical autopilot and a
-  deterministic random baseline over open exits.
-- **Reset memory** — set every relay back to East and restart exploration.
+```
+BOOT → TITLE/ATTRACT → WATCH or PLAY setup → RUN → PAUSE → RESULTS
+                     ↳ LIBRARY
+                     ↳ SETTINGS
+```
 
-Click a cell to place the mouse there. Click a wall to toggle it. Right-click a
-cell to place the goal. Click a relay-memory cell to cycle its remembered
-direction; right-click cycles backwards. The **Cutaway** tab adds a side view
-of the mouse/floor/carriage stack, with the relay bank, uniselector, and power
-supply. The **Voice** tab plays the synthetic “Shannon reads Shannon”
-reconstruction from the 1951 transcript.
+- **Boot** — short relay/carriage/reed/WASM check.
+- **Title** — a live autopilot attract loop, records line, and four choices:
+  Watch, Play, Library, Settings.
+- **Watch** — choose one of the five historical mazes and either the historical
+  autopilot or the random walker.
+- **Play** — choose a maze and drive the sandbox yourself: place the mouse,
+  move partitions, set the goal, edit relay memory.
+- **Run** — the simulator. X-ray is the default: the floor fades to reveal the
+  X–Y gantry, electromagnet carriage, reed-switch matrix, and memory-relay
+  strip. The inspector tabs hold Memory, Cutaway, Voice, and Info.
+- **Pause** — Resume, Restart, Finish run, Library, Settings, Return to title.
+- **Results** — steps, moves, bumps, goal entries, replay/next maze/library.
+- **Library** — 28 sourced cards across The Machine, The Strategy, The Record,
+  The People, The Afterlife, and Objects & Media. Search and section filters.
+- **Settings** — SFX, music, CRT effect, reduced motion. Preferences persist.
 
-Click a wall to toggle it. Right-click a cell to place the goal. The relay
-memory panel shows the last-exit direction stored in each cell.
+## Interaction
+
+- Click a cell to place the mouse.
+- Click a wall edge to toggle that partition.
+- Right-click a cell to place the goal.
+- Click a relay-memory cell to cycle its remembered direction; right-click
+  cycles backwards.
+- **Top / X-ray** switches the floor treatment.
+- **Historical / Random** switches the policy.
+- **CW / CCW** switches the rotation direction.
+- **Explore**, **Goal run**, **Step**, **Auto**, **Restart**, **Reset memory**
+  control the run.
+- **Voice** plays the synthetic “Shannon reads Shannon” reconstruction.
+
+## Modules
+
+| File | Role |
+|---|---|
+| `app.js` | boot, router, attract loop, run lifecycle, drawing, simulation UI |
+| `library.js` | searchable source-card library and detail dialogs |
+| `data/library.json` | 28 library cards and 6 sections |
+| `audio.js` | WebAudio SFX, bell, optional music beds, persisted prefs |
+| `records.js` | best learned/explore runs, solved mazes, `localStorage` |
+| `input.js` | keyboard and gamepad menu focus |
+| `pkg/` | committed wasm-bindgen output |
