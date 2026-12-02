@@ -104,16 +104,22 @@ Escape/back must not skip the card when closing a document or film.
 ## The Workshop (Lab)
 
 The Workshop is a separate destination at `#lab`, never merged into the
-historical run. `web/lab.js` exports `createLabController({ onLeave })` and
-returns `{ show(policy?), hide(), back(), suspend(), setReducedMotion(flag),
-destroy() }`. `web/app.js` mounts it lazily and calls `suspend()` when the shell
-leaves `#lab`.
+historical run. It is a **second cabinet** in the Run screen's grammar: a
+`runbar` with HUD pills, a viewport-sized board, a console strip, and a tabbed
+inspector — not a centered document page. `web/lab.js` exports
+`createLabController({ onLeave })` and returns `{ show(policy?), hide(), back(),
+suspend(), setReducedMotion(flag), destroy() }`. `web/app.js` mounts it lazily
+and calls `suspend()` when the shell leaves `#lab`.
 
-- Owns a single WASM `LabSession`, recreated on Restart, policy change, or maze
-  change. All decisions come from Rust; JavaScript only advances and draws.
-- Controls: maze select (the five historical presets), policy select
-  (`historical`, `historical-ccw`, `random-open`, `wall-follower-left`),
-  Auto/Pause, Step, Restart, and a stats block.
+- Owns a single WASM `LabSession`, recreated on Restart, cartridge change, or
+  maze change. All decisions come from Rust; JavaScript only advances and draws.
+- Controls mirror the machine, not a form: a policy **cartridge bank**
+  (`historical`, `historical-ccw`, `random-open`, `wall-follower-left`), a maze
+  **dial** with prev/next readout, and an Auto/Pause, Step, Restart console
+  strip. HUD pills show policy, maze, steps, and status; inspector meters show
+  moves, bumps, and unique cells.
+- There are no native `<select>` elements on the surface. Policy and maze are
+  buttons/readouts so the cabinet illusion holds.
 - Auto runs on a `setTimeout` cadence (~220 ms), not RAF. Pause and Step clear
   the timer; Step advances exactly one `tick()`. The loop stops on solved.
 - Reduced motion (media query or the Settings toggle) disables auto-run; only
@@ -124,15 +130,20 @@ leaves `#lab`.
 
 ### Visual language
 
-The Lab uses blueprint/graph paper, not the brass cabinet:
+The Workshop is a **second cabinet**, not a settings page: it inherits the Run
+screen's chrome and HUD grammar, with a blueprint board as its material. It is
+not a document column and never scrolls the page.
 
 - `#lab-board` is drawn by `web/lab.js` with its own renderer; it does not call
-  the historical `drawMaze()` and does not reuse the run canvas.
-- Cool paper field, minor/major drafting grid, pale blue walls, cyan mouse,
-  dashed amber goal crosshair, and a faint relay-memory arrow in each cell.
+  the historical `drawMaze()` and does not reuse the run canvas. It sizes like
+  `#maze` (viewport-relative, square).
+- Cool blue board, minor/major drafting grid, pale walls, cyan mouse, dashed
+  amber goal crosshair, and a faint relay-memory arrow in each cell.
 - Visited cells are inked faintly; the current cell is brighter.
 - The Lab's canvas is marked `data-no-nav` so global menu navigation leaves it
   alone.
+- `web/lab.css` overrides only the board, the maze dial, the cartridge bank, the
+  meters, and the title-menu tag; everything else is inherited Run-screen chrome.
 
 ### Routes
 
@@ -154,8 +165,11 @@ never write Lab results to storage; Lab records stay out of the historical
 - Escape on the shell calls `goBack()`; inside the library it delegates to
   `libraryController.back()` first. `#lab` returns to the title screen.
 - Do not add global Escape handlers that bypass the library stack.
-- On entering `#lab`, the first useful control (the back button, or the policy
-  select) receives focus; the selects keep native arrow behavior.
+- On entering `#lab`, the first useful control (the Back button or the policy
+  cartridge) receives focus; the cartridge buttons and maze dial are ordinary
+  buttons, so they keep normal focus behavior.
+- On narrow screens the Workshop inspector becomes the same drawer as the Run
+  inspector, opened from the `☰` control and closed with `×`.
 
 ## CSS ownership
 
@@ -163,8 +177,8 @@ never write Lab results to storage; Lab records stay out of the historical
   settings, About, global effects.
 - `web/library.css` — library collection, card reader, film, document reader,
   library-specific cabinet overrides.
-- `web/lab.css` — Workshop screen, blueprint board frame, Lab controls, stats,
-  and the `LAB` title-menu tag.
+- `web/lab.css` — Workshop cabinet overrides: blueprint board, maze dial,
+  policy cartridge bank, meters, and the `LAB` title-menu tag.
 - `web/library.css` and `web/lab.css` are loaded after `style.css`; overrides
   rely on that order. `lab.css` styles are scoped to `.screen-lab` and
   `.menu-btn-lab` so the other five title items are untouched.

@@ -123,12 +123,16 @@ Route: `#lab` (and `#lab/<policy>`).
 - Deep links `#lab`, `#lab/historical`, `#lab/historical-ccw`,
   `#lab/random-open`, and `#lab/wall-follower-left` select the policy on boot
   and on `hashchange`.
-- Select each of the five maze presets; the board redraws with that maze.
-- Select each policy; the board and stats reset.
+- The screen is a second cabinet: runbar + HUD, viewport board, console strip,
+  inspector. It must not scroll like a document.
+- Cycle all five maze presets with the maze dial; the board and HUD redraw.
+- Click each policy cartridge; the cartridge, HUD, board, and meters reset.
 - Auto runs at a readable cadence; Pause stops it; Step advances exactly one
   decision while paused; Restart resets stats and the board.
 - A solved run stops the loop and shows "Solved".
-- Escape/back returns to the title screen and stops the timer.
+- On a narrow viewport, the `☰` control opens the inspector drawer and `×`
+  closes it.
+- Escape/back returns to the title screen, stops the timer, and clears the hash.
 - Reduced motion (media query or Settings toggle): Auto does not start; Step
   still advances one decision.
 - No console errors; Lab results are not written to `localStorage`.

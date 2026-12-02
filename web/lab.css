@@ -1,5 +1,7 @@
-/* The Theseus Workshop (Lab) — blueprint / graph-paper side room.
-   Loaded after style.css and library.css so its scoped overrides win. */
+/* The Theseus Workshop (Lab) — a second cabinet, not a settings page.
+   Loaded after style.css and library.css so its scoped overrides win.
+   It deliberately reuses the Run screen's grammar: runbar + HUD, a
+   viewport-sized board, a console strip, and an inspector. */
 
 .menu-btn-lab .menu-tag {
   display: inline-block;
@@ -15,80 +17,20 @@
 
 .screen-lab {
   --lab-paper: #08131d;
-  --lab-line: rgba(159, 220, 255, 0.22);
-  --lab-ink: #cfe9f7;
-  --lab-muted: #8fb8cc;
-  --lab-cyan: #74e0e6;
-  background:
-    radial-gradient(circle at 14% 0%, rgba(20, 52, 68, 0.5), transparent 38rem),
-    radial-gradient(circle at 88% 100%, rgba(16, 38, 40, 0.42), transparent 36rem),
-    #071018;
+  --lab-edge: rgba(116, 224, 230, 0.3);
 }
 
-.screen-lab .screen-head {
-  border-bottom-color: rgba(159, 220, 255, 0.18);
-  background: rgba(7, 16, 24, 0.84);
+.screen-lab .runbar {
+  border-bottom-color: rgba(116, 224, 230, 0.18);
 }
 
-.screen-lab .screen-title-group h2 {
-  color: var(--lab-ink);
-}
+/* ── board ───────────────────────────────────────────────── */
 
-.lab-tag {
-  display: inline-block;
-  padding: 3px 7px;
-  border: 1px solid rgba(116, 224, 230, 0.45);
-  border-radius: 4px;
-  color: var(--lab-cyan);
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-}
-
-.lab-body {
-  flex: 1;
-  min-height: 0;
-  width: min(1180px, 100%);
-  margin: 0 auto;
-  padding: clamp(18px, 3vw, 34px) 20px 40px;
-  overflow-y: auto;
-}
-
-.lab-sub {
-  margin: 0 0 22px;
-  color: var(--lab-muted);
-  font-family: var(--serif);
-  font-size: clamp(14px, 1.6vw, 18px);
-  font-style: italic;
-}
-
-.lab-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(250px, 320px);
-  gap: clamp(18px, 3vw, 34px);
-  align-items: start;
-}
-
-.lab-board-wrap {
+/* The stage shrink-wraps the canvas so the badge and hint stay glued to
+   the board instead of the wider board-area column. */
+.lab-stage {
   position: relative;
-  padding: clamp(10px, 1.6vw, 18px);
-  border: 1px solid var(--lab-line);
-  border-radius: 12px;
-  background:
-    repeating-linear-gradient(
-      0deg,
-      transparent 0 23px,
-      rgba(137, 202, 235, 0.055) 23px 24px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      transparent 0 23px,
-      rgba(137, 202, 235, 0.055) 23px 24px
-    ),
-    rgba(9, 24, 34, 0.9);
-  box-shadow:
-    inset 0 0 0 1px rgba(159, 220, 255, 0.06),
-    0 18px 40px rgba(0, 0, 0, 0.28);
+  width: min(100%, calc(100dvh - 176px));
 }
 
 #lab-board {
@@ -96,168 +38,191 @@
   width: 100%;
   height: auto;
   aspect-ratio: 1;
-  border-radius: 8px;
+  border-radius: 16px;
+  border: 1px solid var(--lab-edge);
   background: var(--lab-paper);
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.55),
+    0 0 42px rgba(116, 224, 230, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
-.lab-board-caption {
-  margin: 12px 2px 0;
-  color: rgba(137, 202, 235, 0.58);
-  font-family: "SF Mono", "IBM Plex Mono", Menlo, monospace;
-  font-size: 9px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+/* .board-badge is hidden unless body.xray; the Workshop always shows it. */
+.screen-lab .board-badge {
+  display: block;
+}
+
+/* ── console strip: maze dial ────────────────────────────── */
+
+.lab-dial {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 2px;
+}
+
+.lab-dial button {
+  width: 27px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.lab-dial-readout {
+  min-width: 88px;
+  padding: 0 4px;
   text-align: center;
-}
-
-.lab-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 18px;
-  border: 1px solid var(--lab-line);
-  border-radius: 12px;
-  background:
-    linear-gradient(180deg, rgba(13, 32, 44, 0.88), rgba(8, 20, 29, 0.9));
-}
-
-.lab-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.lab-field label {
-  color: var(--lab-muted);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-
-.lab-field select {
-  min-height: 36px;
-  padding: 0 10px;
-  border: 1px solid rgba(159, 220, 255, 0.28);
-  border-radius: 6px;
-  background: #0a1a25;
-  color: var(--lab-ink);
-  font-size: 12px;
-  letter-spacing: 0.04em;
-}
-
-.lab-field select:focus-visible {
-  outline: 2px solid var(--lab-cyan);
-  outline-offset: 2px;
-}
-
-.lab-buttons {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.lab-btn {
-  min-height: 38px;
-  padding: 0 8px;
-  border: 1px solid rgba(159, 220, 255, 0.34);
-  border-radius: 6px;
-  background: rgba(13, 36, 49, 0.9);
-  color: var(--lab-ink);
+  color: var(--ink);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+#lab-auto[aria-pressed="true"] {
+  border-color: var(--cyan);
+  box-shadow: inset 0 0 0 1px rgba(116, 224, 230, 0.35);
+}
+
+/* ── policy cartridges ───────────────────────────────────── */
+
+.lab-carts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.lab-cart {
+  position: relative;
+  min-width: 0;
+  min-height: 40px;
+  overflow-wrap: anywhere;
+  padding: 6px 8px 6px 13px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #14110d;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: left;
   transition:
     border-color 140ms ease,
     background 140ms ease,
     color 140ms ease;
 }
 
-.lab-btn:hover {
-  border-color: var(--lab-cyan);
-  background: rgba(18, 48, 64, 0.95);
+.lab-cart::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  bottom: 3px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--line-bright);
 }
 
-.lab-btn[aria-pressed="true"] {
-  border-color: var(--lab-cyan);
-  background: rgba(116, 224, 230, 0.16);
-  color: #e8fbff;
+.lab-cart:hover {
+  color: var(--ink);
+  border-color: var(--brass-dim);
 }
 
-.lab-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  margin: 2px 0 0;
-  border: 1px solid rgba(159, 220, 255, 0.18);
-  border-radius: 7px;
-  overflow: hidden;
-  background: rgba(159, 220, 255, 0.12);
+.lab-cart[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: var(--brass);
+  background: #221a12;
+  box-shadow: inset 0 0 0 1px rgba(201, 169, 106, 0.18);
 }
 
-.lab-stats > div {
-  padding: 9px 11px;
-  background: rgba(8, 20, 29, 0.94);
+.lab-cart[aria-pressed="true"]::before {
+  background: var(--cyan);
+  box-shadow: 0 0 8px rgba(116, 224, 230, 0.7);
 }
 
-.lab-stats > div:last-child {
-  grid-column: 1 / -1;
+/* ── meters: instrument readouts, not cards ──────────────── */
+
+.lab-meters {
+  display: flex;
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 
-.lab-stats dt {
-  color: rgba(143, 184, 204, 0.8);
+.lab-meter {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 8px 7px;
+}
+
+.lab-meter + .lab-meter {
+  border-left: 1px solid var(--line);
+}
+
+.lab-meter span {
+  display: block;
+  color: var(--muted);
   font-size: 8px;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
-.lab-stats dd {
-  margin: 3px 0 0;
-  color: var(--lab-ink);
+.lab-meter strong {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink);
   font-family: "SF Mono", "IBM Plex Mono", Menlo, monospace;
-  font-size: 17px;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
-.lab-stats dd[data-state="running"] {
-  color: var(--lab-cyan);
+#lab-stat-status[data-state="running"] {
+  color: var(--cyan);
 }
 
-.lab-stats dd[data-state="solved"] {
-  color: var(--gold);
+#lab-stat-status[data-state="solved"] {
+  color: var(--brass);
 }
 
-.lab-live {
-  min-height: 1.2em;
-  margin: 0;
-  color: rgba(137, 202, 235, 0.72);
-  font-size: 10px;
-  line-height: 1.4;
-  letter-spacing: 0.03em;
-}
+/* ── info ────────────────────────────────────────────────── */
 
 .lab-note {
-  margin: 0;
-  color: rgba(143, 184, 204, 0.62);
+  margin: 8px 0 0;
+  color: var(--muted);
   font-size: 10.5px;
   line-height: 1.6;
 }
 
 .lab-note code {
-  color: rgba(184, 233, 255, 0.9);
+  color: var(--cyan);
   font-family: "SF Mono", "IBM Plex Mono", Menlo, monospace;
   font-size: 0.95em;
 }
 
-@media (max-width: 760px) {
-  .lab-grid {
-    grid-template-columns: minmax(0, 1fr);
+#lab-panel-toggle {
+  display: none;
+}
+
+/* ── responsive: match the Run screen's inspector drawer ─── */
+
+@media (max-width: 900px) {
+  #lab-panel-toggle {
+    display: inline-flex;
   }
 
-  .lab-controls {
-    order: -1;
+  .lab-stage {
+    width: min(100%, calc(100dvh - 250px));
+  }
+}
+
+@media (max-height: 700px) {
+  .lab-stage {
+    width: min(100%, calc(100dvh - 230px));
   }
 }
 
@@ -266,7 +231,7 @@
     animation: none;
   }
 
-  .lab-btn {
+  .lab-cart {
     transition: none;
   }
 }

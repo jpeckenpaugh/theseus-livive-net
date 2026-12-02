@@ -99,8 +99,9 @@ movement semantics. This is the SMB1/SMB2 seam expressed in the workspace.
 Not built yet: custom knobs, separate Lab record storage, arena racing,
 multi-mouse, and variable-size grids. The browser destination now exists: the
 `#lab` route and sixth title item mount `web/lab.js` over the `LabSession` WASM
-ABI, with per-board Auto/Pause/Step/Restart and a blueprint canvas. Lab runs use
-no storage at all in this slice, so historical records stay untouched.
+ABI as a second cabinet (runbar + HUD, viewport board, console strip, inspector)
+with a policy cartridge bank, maze dial, and instrument meters. Lab runs use no
+storage at all in this slice, so historical records stay untouched.
 
 ## Policy model: base strategy × control knobs
 

@@ -46,6 +46,15 @@ const FALLBACK_POLICY_LABELS = {
   "wall-follower-left": "Wall follower (left hand)",
 };
 
+// Short names fit a cartridge label; the HUD and announcements use the full
+// policy label above.
+const CART_LABELS = {
+  historical: "Relay · CW",
+  "historical-ccw": "Relay · CCW",
+  "random-open": "Random exit",
+  "wall-follower-left": "Wall · left",
+};
+
 const DIR_DX = [0, 1, 0, -1];
 const DIR_DY = [-1, 0, 1, 0];
 
@@ -64,17 +73,23 @@ export function createLabController({ wasm, onLeave } = {}) {
 
   const board = screen.querySelector("#lab-board");
   const boardCtx = board ? board.getContext("2d") : null;
-  const mazeSelect = screen.querySelector("#lab-maze");
-  const policySelect = screen.querySelector("#lab-policy");
+  const policyBank = screen.querySelector("#lab-policy");
+  const mazeLabelEl = screen.querySelector("#lab-maze-label");
+  const mazePrev = screen.querySelector("#lab-maze-prev");
+  const mazeNext = screen.querySelector("#lab-maze-next");
   const autoBtn = screen.querySelector("#lab-auto");
   const stepBtn = screen.querySelector("#lab-step");
   const restartBtn = screen.querySelector("#lab-restart");
   const live = screen.querySelector("#lab-live");
+  const hudPolicy = screen.querySelector("#lab-hud-policy");
+  const hudMaze = screen.querySelector("#lab-hud-maze");
   const statSteps = screen.querySelector("#lab-stat-steps");
   const statMoves = screen.querySelector("#lab-stat-moves");
   const statBumps = screen.querySelector("#lab-stat-bumps");
   const statUnique = screen.querySelector("#lab-stat-unique");
   const statStatus = screen.querySelector("#lab-stat-status");
+  const panelToggle = screen.querySelector("#lab-panel-toggle");
+  const panelClose = screen.querySelector("#lab-panel-close");
 
   const reduceQuery =
     typeof window !== "undefined" && window.matchMedia
@@ -130,6 +145,10 @@ export function createLabController({ wasm, onLeave } = {}) {
     }
   }
 
+  function cartLabel(name) {
+    return CART_LABELS[name] || policyLabel(name);
+  }
+
   function mazeLabel(id) {
     return PRESET_LABELS[id] || id;
   }
@@ -143,20 +162,30 @@ export function createLabController({ wasm, onLeave } = {}) {
     if (live) live.textContent = message;
   }
 
-  function populateSelect(select, entries, value) {
-    if (!select) return;
-    select.replaceChildren();
-    for (const entry of entries) {
-      const option = document.createElement("option");
-      option.value = entry.value;
-      option.textContent = entry.label;
-      select.append(option);
+  function buildPolicyBank() {
+    if (!policyBank) return;
+    policyBank.replaceChildren();
+    for (const name of policies) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "lab-cart";
+      button.dataset.policy = name;
+      button.textContent = cartLabel(name);
+      button.setAttribute("aria-pressed", String(name === policy));
+      button.addEventListener("click", () => changePolicy(name));
+      policyBank.append(button);
     }
-    if (entries.some((entry) => entry.value === value)) {
-      select.value = value;
-    } else if (entries.length > 0) {
-      select.value = entries[0].value;
+  }
+
+  function syncPolicyBank() {
+    if (!policyBank) return;
+    for (const button of policyBank.querySelectorAll("[data-policy]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.policy === policy));
     }
+  }
+
+  function updateMazeLabel() {
+    if (mazeLabelEl) mazeLabelEl.textContent = mazeLabel(maze);
   }
 
   function buildControls() {
@@ -167,16 +196,8 @@ export function createLabController({ wasm, onLeave } = {}) {
       policy = policies.includes("historical") ? "historical" : policies[0];
     }
 
-    populateSelect(
-      mazeSelect,
-      mazes.map((id) => ({ value: id, label: mazeLabel(id) })),
-      maze,
-    );
-    populateSelect(
-      policySelect,
-      policies.map((name) => ({ value: name, label: policyLabel(name) })),
-      policy,
-    );
+    buildPolicyBank();
+    updateMazeLabel();
   }
 
   function safeFree() {
@@ -234,6 +255,8 @@ export function createLabController({ wasm, onLeave } = {}) {
 
   function updateStats() {
     const solved = Boolean(session && session.status() === 1);
+    if (hudPolicy) hudPolicy.textContent = policyLabel(policy);
+    if (hudMaze) hudMaze.textContent = mazeLabel(maze);
     if (statSteps) statSteps.textContent = session ? String(session.steps()) : "—";
     if (statMoves) statMoves.textContent = session ? String(session.moves()) : "—";
     if (statBumps) statBumps.textContent = session ? String(session.bumps()) : "—";
@@ -244,6 +267,7 @@ export function createLabController({ wasm, onLeave } = {}) {
       statStatus.textContent = statusText();
       statStatus.dataset.state = solved ? "solved" : auto ? "running" : "idle";
     }
+    syncPolicyBank();
     syncAutoButton();
   }
 
@@ -359,9 +383,9 @@ export function createLabController({ wasm, onLeave } = {}) {
     const wasAuto = auto;
     stopAuto();
     policy = name;
-    if (policySelect) policySelect.value = name;
+    syncPolicyBank();
     createSession();
-    announce(`Policy set to ${policyLabel(policy)}.`);
+    announce(`Cartridge set to ${policyLabel(policy)}.`);
     if (wasAuto && !isReduced()) startAuto();
   }
 
@@ -370,10 +394,17 @@ export function createLabController({ wasm, onLeave } = {}) {
     const wasAuto = auto;
     stopAuto();
     maze = id;
-    if (mazeSelect) mazeSelect.value = id;
+    updateMazeLabel();
     createSession();
     announce(`Maze set to ${mazeLabel(maze)} with ${policyLabel(policy)}.`);
     if (wasAuto && !isReduced()) startAuto();
+  }
+
+  function cycleMaze(step) {
+    if (mazes.length === 0) return;
+    const index = mazes.indexOf(maze);
+    const next = mazes[(index + step + mazes.length) % mazes.length];
+    changeMaze(next);
   }
 
   function drawCellCenter(index) {
@@ -645,7 +676,6 @@ export function createLabController({ wasm, onLeave } = {}) {
     if (requested && requested !== policy && policies.includes(requested)) {
       stopAuto();
       policy = requested;
-      if (policySelect) policySelect.value = requested;
       createSession();
     } else if (session) {
       render();
@@ -661,16 +691,23 @@ export function createLabController({ wasm, onLeave } = {}) {
     }
   }
 
+  function closePanel() {
+    document.body.classList.remove("panel-open");
+  }
+
   function hide() {
     stopAuto();
+    closePanel();
   }
 
   function suspend() {
     stopAuto();
+    closePanel();
   }
 
   function back() {
     stopAuto();
+    closePanel();
     return false;
   }
 
@@ -681,15 +718,12 @@ export function createLabController({ wasm, onLeave } = {}) {
 
   function destroy() {
     stopAuto();
+    closePanel();
     safeFree();
   }
 
-  if (mazeSelect) {
-    mazeSelect.addEventListener("change", () => changeMaze(mazeSelect.value));
-  }
-  if (policySelect) {
-    policySelect.addEventListener("change", () => changePolicy(policySelect.value));
-  }
+  if (mazePrev) mazePrev.addEventListener("click", () => cycleMaze(-1));
+  if (mazeNext) mazeNext.addEventListener("click", () => cycleMaze(1));
   if (autoBtn) {
     autoBtn.addEventListener("click", () => {
       if (auto) stopAuto();
@@ -698,6 +732,10 @@ export function createLabController({ wasm, onLeave } = {}) {
   }
   if (stepBtn) stepBtn.addEventListener("click", step);
   if (restartBtn) restartBtn.addEventListener("click", restart);
+  if (panelToggle) {
+    panelToggle.addEventListener("click", () => document.body.classList.toggle("panel-open"));
+  }
+  if (panelClose) panelClose.addEventListener("click", closePanel);
 
   const onReduceChange = () => {
     if (isReduced()) stopAuto();

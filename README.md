@@ -83,12 +83,13 @@ Bell Labs film card opens an in-cabinet YouTube player with chapter jumps. The
 the 1951 transcript, cloned from the Bell Labs film. Records of best learned/explore runs persist in
 `localStorage`.
 
-The sixth title item, **The Workshop**, opens a separate Lab screen over the same
-Rust `LabSession` ABI. It offers Auto/Pause, Step, Restart, all four Lab policies,
-and the five historical mazes on a blueprint-style board with relay-memory
-arrows. Lab decisions come from Rust; Lab runs are not mixed with historical
-records. Modern policy extensions are labeled as such — they are not the 1950
-machine.
+The sixth title item, **The Workshop**, opens a second cabinet over the same
+Rust `LabSession` ABI. It reuses the Run screen's grammar — runbar and HUD,
+viewport board, console strip, inspector — with a policy **cartridge bank**, a
+maze **dial**, and instrument meters. The board is blueprint-styled with
+relay-memory arrows. Lab decisions come from Rust; Lab runs are not mixed with
+historical records. Modern policy extensions are labeled as such — they are not
+the 1950 machine.
 
 ### Deployment
 

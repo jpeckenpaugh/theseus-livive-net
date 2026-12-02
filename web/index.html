@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0d0c0a" />
     <title>Theseus — Shannon's Maze Mouse</title>
-    <link rel="stylesheet" href="./style.css?v=2026-12-02.16" />
-    <link rel="stylesheet" href="./library.css?v=2026-12-02.16" />
-    <link rel="stylesheet" href="./lab.css?v=2026-12-02.16" />
+    <link rel="stylesheet" href="./style.css?v=2026-12-02.17" />
+    <link rel="stylesheet" href="./library.css?v=2026-12-02.17" />
+    <link rel="stylesheet" href="./lab.css?v=2026-12-02.17" />
   </head>
   <body class="xray">
     <div class="fx-scanlines" aria-hidden="true"></div>
@@ -359,62 +359,87 @@
       </section>
 
       <!-- ── WORKSHOP (LAB) ───────────────────────────────── -->
-      <section class="screen screen-lab" data-screen="lab" aria-label="The Workshop" hidden>
-        <header class="screen-head lab-head">
-          <button type="button" class="ghost-btn" id="lab-back" data-back>← Back</button>
-          <div class="screen-title-group">
-            <span class="eyebrow">Extension Lab · 5 × 5</span>
-            <h2>The Workshop</h2>
+      <section class="screen screen-run screen-lab" data-screen="lab" aria-label="The Workshop" hidden>
+        <header class="runbar">
+          <div class="run-brand">
+            <span class="eyebrow">Theseus</span>
+            <strong>The Workshop</strong>
           </div>
-          <span class="head-spacer"><span class="lab-tag" aria-hidden="true">LAB</span></span>
+
+          <div class="hud" aria-label="Workshop status">
+            <span class="pill"><em>policy</em><strong id="lab-hud-policy">Historical</strong></span>
+            <span class="pill"><em>maze</em><strong id="lab-hud-maze">Film I</strong></span>
+            <span class="pill"><em>steps</em><strong id="lab-stat-steps">0</strong></span>
+            <span class="pill"><em>status</em><strong id="lab-stat-status">Ready</strong></span>
+          </div>
+
+          <div class="run-actions">
+            <button type="button" id="lab-panel-toggle" class="icon-btn" title="Workshop panel" aria-label="Toggle workshop panel">☰</button>
+            <button type="button" class="pause-btn" data-back>← Back</button>
+          </div>
         </header>
 
-        <div class="lab-body">
-          <p class="lab-sub">Modern policy extensions — not the 1950 machine.</p>
+        <div id="lab-live" class="sr-only" role="status" aria-live="polite"></div>
 
-          <div class="lab-grid">
-            <div class="lab-board-wrap">
-              <canvas id="lab-board" width="560" height="560" data-no-nav aria-label="Workshop maze board"></canvas>
-              <p class="lab-board-caption">
-                blueprint view · walls, relay memory, and the policy's mouse
-              </p>
+        <main class="workspace">
+          <section class="board-area">
+            <div class="board-wrap">
+              <div class="lab-stage">
+                <canvas id="lab-board" width="720" height="720" data-no-nav aria-label="Workshop maze board"></canvas>
+                <div class="board-badge lab-badge">BLUEPRINT</div>
+                <div class="board-hint">modern policy · decisions from the Rust LabSession</div>
+              </div>
             </div>
 
-            <aside class="lab-controls" aria-label="Workshop controls">
-              <div class="lab-field">
-                <label for="lab-maze">Maze</label>
-                <select id="lab-maze"></select>
+            <div class="board-toolbar">
+              <button type="button" id="lab-auto" aria-pressed="false">Auto</button>
+              <button type="button" id="lab-step">Step</button>
+              <button type="button" id="lab-restart">Restart</button>
+              <span class="toolbar-sep" aria-hidden="true"></span>
+              <div class="lab-dial" role="group" aria-label="Maze">
+                <button type="button" id="lab-maze-prev" aria-label="Previous maze">‹</button>
+                <span class="lab-dial-readout" id="lab-maze-label">Film I</span>
+                <button type="button" id="lab-maze-next" aria-label="Next maze">›</button>
               </div>
+            </div>
+          </section>
 
-              <div class="lab-field">
-                <label for="lab-policy">Policy</label>
-                <select id="lab-policy"></select>
+          <aside class="inspector lab-inspector" id="lab-inspector">
+            <button id="lab-panel-close" class="icon-btn panel-close" type="button" title="Close">×</button>
+
+            <section class="panel-section">
+              <div class="section-head">
+                <h2>Policy cartridge</h2>
+                <span class="hint">bounded perception</span>
               </div>
+              <div class="lab-carts" id="lab-policy" role="group" aria-label="Policy"></div>
+            </section>
 
-              <div class="lab-buttons">
-                <button type="button" id="lab-auto" class="lab-btn" aria-pressed="false">Auto</button>
-                <button type="button" id="lab-step" class="lab-btn">Step</button>
-                <button type="button" id="lab-restart" class="lab-btn">Restart</button>
+            <section class="panel-section">
+              <div class="section-head">
+                <h2>Meters</h2>
+                <span class="hint">live</span>
               </div>
+              <div class="lab-meters">
+                <div class="lab-meter"><span>moves</span><strong id="lab-stat-moves">0</strong></div>
+                <div class="lab-meter"><span>bumps</span><strong id="lab-stat-bumps">0</strong></div>
+                <div class="lab-meter"><span>unique cells</span><strong id="lab-stat-unique">1</strong></div>
+              </div>
+            </section>
 
-              <dl class="lab-stats" aria-label="Workshop statistics">
-                <div><dt>Steps</dt><dd id="lab-stat-steps">0</dd></div>
-                <div><dt>Moves</dt><dd id="lab-stat-moves">0</dd></div>
-                <div><dt>Bumps</dt><dd id="lab-stat-bumps">0</dd></div>
-                <div><dt>Unique cells</dt><dd id="lab-stat-unique">1</dd></div>
-                <div><dt>Status</dt><dd id="lab-stat-status">Ready</dd></div>
-              </dl>
-
-              <p class="lab-live" id="lab-live" role="status" aria-live="polite"></p>
-
+            <section class="panel-section">
+              <div class="section-head">
+                <h2>Info</h2>
+                <span class="hint">not the 1950 machine</span>
+              </div>
               <p class="lab-note">
                 Every decision comes from the Rust <code>LabSession</code>. Historical
-                policies wrap the 1950 autopilot; the others see only the current cell,
+                cartridges wrap the 1950 autopilot; the others see only the current cell,
                 heading, goal, and their own relay memory.
               </p>
-            </aside>
-          </div>
-        </div>
+            </section>
+          </aside>
+        </main>
       </section>
 
       <!-- ── ABOUT ───────────────────────────────────────── -->
@@ -516,6 +541,6 @@
       </section>
     </div>
 
-    <script type="module" src="./app.js?v=2026-12-02.16"></script>
+    <script type="module" src="./app.js?v=2026-12-02.17"></script>
   </body>
 </html>
