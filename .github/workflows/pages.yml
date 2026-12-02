@@ -12,7 +12,9 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  # Pages deployments should serialize, not cancel: cancelling one mid-flight
+  # can leave the environment unable to accept the next deployment.
+  cancel-in-progress: false
 
 jobs:
   deploy:
