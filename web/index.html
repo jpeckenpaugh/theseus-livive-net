@@ -97,6 +97,7 @@
           <div class="inspector-tabs" id="inspector-tabs">
             <button type="button" data-tab="memory" class="active">Memory</button>
             <button type="button" data-tab="cutaway">Cutaway</button>
+            <button type="button" data-tab="voice">Voice</button>
             <button type="button" data-tab="info">Info</button>
           </div>
 
@@ -114,6 +115,22 @@
               <span class="hint">side cutaway</span>
             </div>
             <canvas id="cutaway" width="320" height="200" aria-label="Under-table cutaway"></canvas>
+          </section>
+
+          <section class="panel-section tab-panel" data-tab-panel="voice">
+            <div class="section-head">
+              <h2>Shannon reads Shannon</h2>
+              <span class="hint">synthetic</span>
+            </div>
+            <p class="voice-note">
+              A voice reconstruction from a 10-second sample in the 1952 Bell Labs
+              film. Not an actual recording of Claude Shannon.
+            </p>
+            <audio controls preload="none" src="audio/shannon-1951-synthetic-voice.mp3"></audio>
+            <p class="voice-meta">7:30 · Chatterbox · 1951 transcript excerpt</p>
+            <p class="voice-meta">
+              <a href="audio/shannon-1951-synthetic-voice.mp3" download>Download MP3</a>
+            </p>
           </section>
 
           <section class="panel-section tab-panel notes" data-tab-panel="info">

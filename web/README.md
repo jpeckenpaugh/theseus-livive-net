@@ -45,7 +45,8 @@ Click a cell to place the mouse there. Click a wall to toggle it. Right-click a
 cell to place the goal. Click a relay-memory cell to cycle its remembered
 direction; right-click cycles backwards. The **Cutaway** tab adds a side view
 of the mouse/floor/carriage stack, with the relay bank, uniselector, and power
-supply.
+supply. The **Voice** tab plays the synthetic “Shannon reads Shannon”
+reconstruction from the 1951 transcript.
 
 Click a wall to toggle it. Right-click a cell to place the goal. The relay
 memory panel shows the last-exit direction stored in each cell.

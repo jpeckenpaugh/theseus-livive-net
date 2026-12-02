@@ -67,9 +67,10 @@ state and forwards clicks.
 
 The default view is **X-ray**. Click a cell to place the mouse, click a wall to
 move the partition, right-click a cell to place the goal. Click a relay-memory
-cell to cycle its remembered direction (right-click to cycle back). The policy
-selector switches between the historical autopilot and a deterministic random
-baseline.
+cell to cycle its remembered direction (right-click to cycle back). The
+**Voice** tab plays a synthetic “Shannon reads Shannon” reconstruction of the
+1951 transcript, cloned from the Bell Labs film. The policy selector switches
+between the historical autopilot and a deterministic random baseline.
 
 ### Deployment
 

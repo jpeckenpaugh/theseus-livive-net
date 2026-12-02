@@ -15,6 +15,15 @@ preserve the printed wording, spelling, punctuation, speaker labels, captions,
 and page numbers; apparent errors in the originals are reproduced and noted in
 the relevant transcriber's note.
 
+## Synthetic reading
+
+`audio/` documents a synthetic “Shannon reads Shannon” reconstruction: a
+7:30 reading of selected presentation passages, cloned from a 10-second sample
+of Shannon's voice in the 1952 Bell Labs film and rendered with Chatterbox. The
+audio is served at `web/audio/shannon-1951-synthetic-voice.mp3` and is available
+in the browser demo under the **Voice** tab. It is not an actual recording; see
+`audio/README.md` for the reference, settings, and text normalizations.
+
 A third, typeset six-page copy of the 1951 talk with a text layer is kept in the
 `loombench-livive-net` project at
 `assets/tmp1/conduit/sidecar/shannon-maze-demonstration.pdf`. It is not part of

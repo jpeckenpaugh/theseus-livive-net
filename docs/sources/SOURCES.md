@@ -33,6 +33,11 @@ Searchable Markdown transcriptions of the two PDFs are in
 These were produced with 300-dpi page renders, Tesseract OCR, and visual
 proofreading against the scans. See the folder README for details.
 
+A synthetic “Shannon reads Shannon” reading of selected 1951 passages is
+available at `web/audio/shannon-1951-synthetic-voice.mp3`; the voice was cloned
+from the 1952 Bell Labs film with Chatterbox. See
+`docs/sources/transcripts/audio/README.md` for provenance and the disclaimer.
+
 ## Images (`docs/sources/images/`)
 
 Scans and photographs hosted by Cyberneticzoo, retrieved from Wayback snapshots:

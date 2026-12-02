@@ -525,6 +525,33 @@ h2 {
   background: #100e0b;
 }
 
+.voice-note {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.voice-meta {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.voice-meta a {
+  color: var(--cyan);
+  text-decoration: none;
+}
+
+.voice-meta a:hover {
+  text-decoration: underline;
+}
+
+audio {
+  width: 100%;
+  height: 34px;
+}
+
 .notes {
   color: var(--muted);
   font-size: 10.5px;
