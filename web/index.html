@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Theseus — Shannon's Maze Mouse</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <section class="stage">
+        <header class="masthead">
+          <p class="eyebrow">Bell Labs · 1950</p>
+          <h1>Theseus</h1>
+          <p class="subtitle">
+            Claude Shannon's relay-memory mouse. Five squares a side, one
+            remembered exit per cell, and a bell at the goal.
+          </p>
+        </header>
+
+        <div class="board-wrap">
+          <canvas id="maze" width="620" height="620" aria-label="Theseus maze"></canvas>
+        </div>
+
+        <div class="legend">
+          <span><i class="swatch brass"></i> brass partition</span>
+          <span><i class="swatch cyan"></i> sensing mouse</span>
+          <span><i class="swatch gold"></i> goal</span>
+          <span><i class="swatch violet"></i> remembered exit</span>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <section class="controls">
+          <label>
+            <span>Maze</span>
+            <select id="preset"></select>
+          </label>
+          <label>
+            <span>Turn</span>
+            <select id="turn">
+              <option value="cw">Clockwise</option>
+              <option value="ccw">Counterclockwise</option>
+            </select>
+          </label>
+          <label>
+            <span>Policy</span>
+            <select id="policy">
+              <option value="historical">Historical autopilot</option>
+              <option value="random">Random baseline</option>
+            </select>
+          </label>
+        </section>
+
+        <section class="status-grid">
+          <div><span>Mode</span><strong id="stat-mode">Explore</strong></div>
+          <div><span>Status</span><strong id="stat-status">Running</strong></div>
+          <div><span>Cell</span><strong id="stat-cell">(0,0)</strong></div>
+          <div><span>Heading</span><strong id="stat-heading">E</strong></div>
+          <div><span>Moves</span><strong id="stat-moves">0</strong></div>
+          <div><span>Goal entries</span><strong id="stat-goal">0</strong></div>
+        </section>
+
+        <section class="button-grid">
+          <button id="btn-explore" class="primary">Explore</button>
+          <button id="btn-goal">Goal run</button>
+          <button id="btn-step">Step</button>
+          <button id="btn-auto">Auto</button>
+          <button id="btn-reset-memory">Reset memory</button>
+          <button id="btn-restart">Restart</button>
+        </section>
+
+        <section class="speed-row">
+          <label>
+            <span>Speed</span>
+            <input id="speed" type="range" min="0" max="100" value="55" />
+          </label>
+          <label class="check">
+            <input id="show-memory" type="checkbox" checked />
+            <span>Show relay memory</span>
+          </label>
+        </section>
+
+        <section class="memory-panel">
+          <div class="memory-head">
+            <h2>Relay memory</h2>
+            <span class="hint">last exit per cell</span>
+          </div>
+          <canvas id="memory" width="300" height="300" aria-label="Relay memory"></canvas>
+        </section>
+
+        <section class="notes">
+          <p>
+            Click a wall to move it. Right-click a cell to place the goal. The
+            mouse is magnetic: the intelligence is in the floor.
+          </p>
+          <p id="seed-note" class="muted">random seed: 12345</p>
+        </section>
+      </aside>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

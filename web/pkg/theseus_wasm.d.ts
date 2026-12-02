@@ -1,0 +1,189 @@
+/* tslint:disable */
+/* eslint-disable */
+
+/**
+ * One browser session.
+ */
+export class Session {
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * All four actions are legal attempts while running.
+     */
+    action_mask(): Float32Array;
+    /**
+     * Walls around one cell, bit 0=N, 1=E, 2=S, 3=W.
+     */
+    cell_walls(cell: number): number;
+    /**
+     * Build a session from one of the five historical layouts.
+     */
+    static from_preset(name: string, start: number, goal: number): Session;
+    /**
+     * Goal cell index.
+     */
+    goal(): number;
+    /**
+     * Goal-mode entries since the run started.
+     */
+    goal_moves(): number;
+    /**
+     * Heading as 0=N, 1=E, 2=S, 3=W.
+     */
+    heading(): number;
+    /**
+     * All 25 memory directions.
+     */
+    memory(): Uint8Array;
+    /**
+     * Last-exit direction for one cell.
+     */
+    memory_at(cell: number): number;
+    /**
+     * 0 = explore, 1 = goal.
+     */
+    mode(): number;
+    /**
+     * Build a session from the 11-line ASCII maze format.
+     */
+    constructor(ascii: string, start: number, goal: number);
+    /**
+     * Canonical observation tensor.
+     */
+    observation(): Float32Array;
+    /**
+     * Only directions that are currently open.
+     */
+    open_mask(): Float32Array;
+    /**
+     * Current cell index in 0..25.
+     */
+    position(): number;
+    /**
+     * Comma-separated preset names.
+     */
+    static preset_names(): string;
+    /**
+     * Start a fresh exploration run from `start`. Memory is preserved.
+     */
+    reset_explore(start: number): void;
+    /**
+     * Start a learned goal run from `start`. Memory is preserved.
+     */
+    reset_goal(start: number): void;
+    /**
+     * Clear every relay to `direction` (0..4).
+     */
+    reset_memory(direction: number): void;
+    /**
+     * Restart from the current start cell.
+     */
+    restart(): void;
+    /**
+     * Successful cell entries in this run.
+     */
+    run_moves(): number;
+    /**
+     * Set the goal cell.
+     */
+    set_goal(goal: number): void;
+    /**
+     * Seed the random baseline.
+     */
+    set_random_seed(seed: number): void;
+    /**
+     * Use clockwise or counterclockwise rotation.
+     */
+    set_turn_clockwise(clockwise: boolean): void;
+    /**
+     * Packed state key, as 32 hex digits.
+     */
+    state_key(): string;
+    /**
+     * 0 = running, 1 = solved.
+     */
+    status(): number;
+    /**
+     * Apply one explicit action. Returns false if the machine is solved.
+     */
+    step_action(direction: number): boolean;
+    /**
+     * Advance the historical autopilot. Returns false when solved.
+     */
+    step_autopilot(): boolean;
+    /**
+     * Advance the random baseline.
+     */
+    step_random(): boolean;
+    /**
+     * Toggle the wall on one side of a cell.
+     */
+    toggle_wall(cell: number, direction: number): void;
+}
+
+/**
+ * Preset names, for convenience before constructing a session.
+ */
+export function preset_names(): string;
+
+export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
+
+export interface InitOutput {
+    readonly memory: WebAssembly.Memory;
+    readonly __wbg_session_free: (a: number, b: number) => void;
+    readonly preset_names: (a: number) => void;
+    readonly session_action_mask: (a: number, b: number) => void;
+    readonly session_cell_walls: (a: number, b: number, c: number) => void;
+    readonly session_from_preset: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly session_goal: (a: number) => number;
+    readonly session_goal_moves: (a: number) => number;
+    readonly session_heading: (a: number) => number;
+    readonly session_memory: (a: number, b: number) => void;
+    readonly session_memory_at: (a: number, b: number, c: number) => void;
+    readonly session_mode: (a: number) => number;
+    readonly session_new: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly session_observation: (a: number, b: number) => void;
+    readonly session_open_mask: (a: number, b: number) => void;
+    readonly session_position: (a: number) => number;
+    readonly session_preset_names: (a: number) => void;
+    readonly session_reset_explore: (a: number, b: number, c: number) => void;
+    readonly session_reset_goal: (a: number, b: number, c: number) => void;
+    readonly session_reset_memory: (a: number, b: number, c: number) => void;
+    readonly session_restart: (a: number) => void;
+    readonly session_run_moves: (a: number) => number;
+    readonly session_set_goal: (a: number, b: number, c: number) => void;
+    readonly session_set_random_seed: (a: number, b: number) => void;
+    readonly session_set_turn_clockwise: (a: number, b: number) => void;
+    readonly session_state_key: (a: number, b: number) => void;
+    readonly session_status: (a: number) => number;
+    readonly session_step_action: (a: number, b: number, c: number) => void;
+    readonly session_step_autopilot: (a: number) => number;
+    readonly session_step_random: (a: number) => number;
+    readonly session_toggle_wall: (a: number, b: number, c: number, d: number) => void;
+    readonly __wbindgen_add_to_stack_pointer: (a: number) => number;
+    readonly __wbindgen_export: (a: number, b: number, c: number) => void;
+    readonly __wbindgen_export2: (a: number, b: number) => number;
+    readonly __wbindgen_export3: (a: number, b: number, c: number, d: number) => number;
+}
+
+export type SyncInitInput = BufferSource | WebAssembly.Module;
+
+/**
+ * Instantiates the given `module`, which can either be bytes or
+ * a precompiled `WebAssembly.Module`.
+ *
+ * @param {{ module: SyncInitInput }} module - Passing `SyncInitInput` directly is deprecated.
+ *
+ * @returns {InitOutput}
+ */
+export function initSync(module: { module: SyncInitInput } | SyncInitInput): InitOutput;
+
+/**
+ * If `module_or_path` is {RequestInfo} or {URL}, makes a request and
+ * for everything else, calls `WebAssembly.instantiate` directly.
+ *
+ * @param {{ module_or_path: InitInput | Promise<InitInput> }} module_or_path - Passing `InitInput` directly is deprecated.
+ *
+ * @returns {Promise<InitOutput>}
+ */
+export default function __wbg_init (module_or_path?: { module_or_path: InitInput | Promise<InitInput> } | InitInput | Promise<InitInput>): Promise<InitOutput>;

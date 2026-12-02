@@ -53,12 +53,38 @@ five historical layouts and 700+ random solvable mazes from blank memory are
 validated, but conditioned relearning is not guaranteed by this implementation.
 See `docs/corpus-notes.md` for the reference-code lineage.
 
+## Browser demo
+
+`web/` is a static renderer over `crates/theseus-wasm`. The rules stay in Rust;
+the JavaScript only draws state and forwards clicks.
+
+```sh
+./scripts/build-wasm.sh     # rebuild web/pkg (wasm-bindgen 0.2.129)
+./scripts/serve.sh          # http://localhost:8765
+```
+
+Buttons: Explore, Goal run, Step, Auto, Reset memory, Restart. The policy
+selector switches between the historical autopilot and a deterministic random
+baseline. Click a wall to move it; right-click a cell to place the goal.
+
+## Policy comparison
+
+```sh
+cargo run --example compare
+```
+
+Prints historical exploration, the learned goal run, and the average random
+baseline over 32 seeds for each historical layout.
+
 ## Layout
 
 ```
 lib.rs                   theseus-sm core (no_std, zero dependencies)
-tests/                   engine, historical-layout, and proptest suites
-examples/                demo + random-maze sweep
+crates/theseus-wasm/     wasm-bindgen wrapper over the core
+web/                      static browser demo and committed wasm/pkg build
+scripts/                  build-wasm.sh, serve.sh
+tests/                    engine, historical-layout, and proptest suites
+examples/                 demo, compare, random-maze sweep
 docs/
   references.md          Survey of codebases, demos, replicas, primary sources
   corpus-notes.md        Architecture notes across the GitHub corpus
@@ -108,6 +134,9 @@ a Cargo workspace with a WASM front end. See `docs/corpus-notes.md`.
 - **Action mask** — all four directions are legal attempts while running,
   because a bump is a normal machine event. `write_open_mask` excludes walls.
 - **Replay** — `state_key()` packs the policy-relevant state into a `u128`.
+- **Policies** — implement `Policy::next_action` and call `run_policy`, or use
+  the built-in `RandomPolicy`; `RunSummary` reports steps, moves, bumps, and
+  timeouts.
 
 Next steps: add a WASM wrapper and a renderer, then use `apply(Action)` to
 evaluate learned policies against the historical autopilot.

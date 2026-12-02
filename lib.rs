@@ -622,6 +622,19 @@ impl Theseus {
         self.goal
     }
 
+    /// Change the goal cell without clearing relay memory.
+    pub fn set_goal(&mut self, goal: Cell) {
+        self.goal = goal;
+        if self.status == Status::Solved {
+            self.status = Status::Running;
+        }
+    }
+
+    /// Whether the current cell is open in `dir`.
+    pub const fn is_open(&self, dir: Direction) -> bool {
+        !self.maze.has_wall(self.pos, dir)
+    }
+
     /// Current mode.
     pub const fn mode(&self) -> Mode {
         self.mode
@@ -801,7 +814,46 @@ impl Theseus {
     ///
     /// Returns the number of strategy calls used, including timeout events.
     pub fn run_autopilot(&mut self, max_steps: u32) -> Option<u32> {
-        (0..max_steps).find(|_| self.autopilot_step().is_none())
+        self.run_autopilot_summary(max_steps).map(|run| run.steps)
+    }
+
+    /// Run the historical strategy and return a breakdown of the run.
+    pub fn run_autopilot_summary(&mut self, max_steps: u32) -> Option<RunSummary> {
+        let mut summary = RunSummary::default();
+        if self.status == Status::Solved {
+            return Some(summary);
+        }
+
+        for _ in 0..max_steps {
+            let Some(result) = self.autopilot_step() else {
+                return Some(summary);
+            };
+            summary.record(result);
+        }
+        None
+    }
+
+    /// Run an action-selecting policy until the goal or `max_steps` actions.
+    pub fn run_policy<P: Policy>(&mut self, max_steps: u32, policy: &mut P) -> Option<RunSummary> {
+        let mut summary = RunSummary::default();
+        if self.status == Status::Solved {
+            return Some(summary);
+        }
+
+        for _ in 0..max_steps {
+            let action = policy.next_action(self);
+            summary.record(self.apply(action));
+            if self.status == Status::Solved {
+                return Some(summary);
+            }
+        }
+        None
+    }
+
+    /// Run a deterministic random policy over open exits.
+    pub fn run_random(&mut self, seed: u64, max_steps: u32) -> Option<RunSummary> {
+        let mut policy = RandomPolicy::new(seed);
+        self.run_policy(max_steps, &mut policy)
     }
 
     /// Write the canonical observation tensor.
@@ -920,4 +972,99 @@ fn push_key(key: &mut u128, shift: &mut u32, value: u128, bits: u32) {
     let mask = (1u128 << bits) - 1;
     *key |= (value & mask) << *shift;
     *shift += bits;
+}
+
+/// Counters for one policy run.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RunSummary {
+    /// Decisions made (including bumps and timeout events).
+    pub steps: u32,
+    /// Successful cell entries.
+    pub moves: u32,
+    /// Wall contacts.
+    pub bumps: u32,
+    /// Goal-mode timeout events.
+    pub timeouts: u32,
+}
+
+impl RunSummary {
+    fn record(&mut self, result: StepResult) {
+        self.steps += 1;
+        if result.moved {
+            self.moves += 1;
+        }
+        if result.bumped {
+            self.bumps += 1;
+        }
+        if result.timed_out {
+            self.timeouts += 1;
+        }
+    }
+}
+
+/// An action-selecting policy over the machine state.
+///
+/// Implement this to evaluate a learned policy. The historical autopilot is
+/// exposed separately as [`Theseus::autopilot_step`] because it also owns the
+/// explore/goal mode state.
+pub trait Policy {
+    fn next_action(&mut self, machine: &Theseus) -> Action;
+}
+
+/// Deterministic SplitMix64, shared with the rest of the corpus.
+#[derive(Clone, Debug)]
+struct SplitMix64 {
+    state: u64,
+}
+
+impl SplitMix64 {
+    const fn new(seed: u64) -> SplitMix64 {
+        SplitMix64 { state: seed }
+    }
+
+    fn next_u64(&mut self) -> u64 {
+        self.state = self.state.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.state;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+}
+
+/// A deterministic baseline that chooses uniformly among open exits.
+#[derive(Clone, Debug)]
+pub struct RandomPolicy {
+    rng: SplitMix64,
+}
+
+impl RandomPolicy {
+    pub const fn new(seed: u64) -> RandomPolicy {
+        RandomPolicy {
+            rng: SplitMix64::new(seed),
+        }
+    }
+
+    pub fn next_action(&mut self, machine: &Theseus) -> Action {
+        let mut open = [Direction::North; N_ACTIONS];
+        let mut count = 0usize;
+        for dir in Direction::ALL {
+            if machine.is_open(dir) {
+                open[count] = dir;
+                count += 1;
+            }
+        }
+
+        if count == 0 {
+            return Action::Move(Direction::ALL[(self.rng.next_u64() % 4) as usize]);
+        }
+
+        let pick = (self.rng.next_u64() % count as u64) as usize;
+        Action::Move(open[pick])
+    }
+}
+
+impl Policy for RandomPolicy {
+    fn next_action(&mut self, machine: &Theseus) -> Action {
+        RandomPolicy::next_action(self, machine)
+    }
 }

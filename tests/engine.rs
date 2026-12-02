@@ -178,6 +178,36 @@ fn state_key_is_deterministic_and_sensitive() {
 }
 
 #[test]
+fn autopilot_summary_matches_step_count() {
+    let text = include_str!("../vendor/TheseusSimProcessing/Theseus/video1.maze");
+    let maze = Maze::from_ascii(text).unwrap();
+    let mut plain = Theseus::new(maze, cell(0, 0), cell(4, 4));
+    let mut summary = Theseus::new(maze, cell(0, 0), cell(4, 4));
+
+    let steps = plain.run_autopilot(100_000).unwrap();
+    let run = summary.run_autopilot_summary(100_000).unwrap();
+
+    assert_eq!(run.steps, steps);
+    assert!(run.moves > 0);
+    assert_eq!(run.steps, run.moves + run.bumps + run.timeouts);
+}
+
+#[test]
+fn random_policy_is_deterministic_and_solves_an_open_maze() {
+    let mut first = open_machine();
+    let mut second = open_machine();
+
+    let a = first.run_random(42, 10_000).unwrap();
+    let b = second.run_random(42, 10_000).unwrap();
+
+    assert_eq!(a, b);
+    assert!(a.steps > 0);
+    assert!(a.moves > 0);
+    assert_eq!(first.state_key(), second.state_key());
+    assert_eq!(first.status(), Status::Solved);
+}
+
+#[test]
 fn boundary_walls_cannot_be_removed() {
     let mut maze = Maze::open();
     maze.set_wall(cell(0, 0), Direction::North, false);

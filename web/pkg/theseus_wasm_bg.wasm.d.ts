@@ -1,0 +1,37 @@
+/* tslint:disable */
+/* eslint-disable */
+export const memory: WebAssembly.Memory;
+export const __wbg_session_free: (a: number, b: number) => void;
+export const preset_names: (a: number) => void;
+export const session_action_mask: (a: number, b: number) => void;
+export const session_cell_walls: (a: number, b: number, c: number) => void;
+export const session_from_preset: (a: number, b: number, c: number, d: number, e: number) => void;
+export const session_goal: (a: number) => number;
+export const session_goal_moves: (a: number) => number;
+export const session_heading: (a: number) => number;
+export const session_memory: (a: number, b: number) => void;
+export const session_memory_at: (a: number, b: number, c: number) => void;
+export const session_mode: (a: number) => number;
+export const session_new: (a: number, b: number, c: number, d: number, e: number) => void;
+export const session_observation: (a: number, b: number) => void;
+export const session_open_mask: (a: number, b: number) => void;
+export const session_position: (a: number) => number;
+export const session_preset_names: (a: number) => void;
+export const session_reset_explore: (a: number, b: number, c: number) => void;
+export const session_reset_goal: (a: number, b: number, c: number) => void;
+export const session_reset_memory: (a: number, b: number, c: number) => void;
+export const session_restart: (a: number) => void;
+export const session_run_moves: (a: number) => number;
+export const session_set_goal: (a: number, b: number, c: number) => void;
+export const session_set_random_seed: (a: number, b: number) => void;
+export const session_set_turn_clockwise: (a: number, b: number) => void;
+export const session_state_key: (a: number, b: number) => void;
+export const session_status: (a: number) => number;
+export const session_step_action: (a: number, b: number, c: number) => void;
+export const session_step_autopilot: (a: number) => number;
+export const session_step_random: (a: number) => number;
+export const session_toggle_wall: (a: number, b: number, c: number, d: number) => void;
+export const __wbindgen_add_to_stack_pointer: (a: number) => number;
+export const __wbindgen_export: (a: number, b: number, c: number) => void;
+export const __wbindgen_export2: (a: number, b: number) => number;
+export const __wbindgen_export3: (a: number, b: number, c: number, d: number) => number;
