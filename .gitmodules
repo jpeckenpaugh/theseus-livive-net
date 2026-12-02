@@ -1,0 +1,9 @@
+[submodule "vendor/TheseusSimProcessing"]
+	path = vendor/TheseusSimProcessing
+	url = https://github.com/raigl/TheseusSimProcessing.git
+[submodule "vendor/TheseusSoftware"]
+	path = vendor/TheseusSoftware
+	url = https://github.com/raigl/TheseusSoftware.git
+[submodule "vendor/cc-livive-net"]
+	path = vendor/cc-livive-net
+	url = git@github.com:jpeckenpaugh/cc-livive-net.git
