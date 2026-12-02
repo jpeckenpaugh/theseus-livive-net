@@ -3,11 +3,65 @@
 A research workspace and simulation project for **Theseus**, Claude Shannon's
 1950 relay-based maze-solving mouse — later nicknamed "Mighty Mouse."
 
+## Simulation core (`theseus-sm`)
+
+The crate at the repo root is a deterministic, `no_std`, dependency-free state
+machine for the 5x5 maze. It has two surfaces:
+
+- `Theseus::autopilot_step` / `run_autopilot` — the historical explore/goal
+  strategy.
+- `Theseus::apply(Action)` — an explicit action surface for RL and learned-policy
+  evaluation.
+
+```rust
+use theseus_sm::{Action, Cell, Direction, Maze, Theseus};
+
+let maze = Maze::from_ascii(include_str!(
+    "vendor/TheseusSimProcessing/Theseus/video1.maze"
+))?;
+let start = Cell::new(0, 0).unwrap();
+let goal = Cell::new(4, 4).unwrap();
+let mut machine = Theseus::new(maze, start, goal);
+
+machine.run_autopilot(100_000);      // explore until the goal
+machine.start_goal_run(start);       // run again from memory
+machine.run_autopilot(10_000);
+
+// Action-driven surface:
+let result = machine.apply(Action::Move(Direction::East));
+
+let mut obs = [0.0f32; theseus_sm::N_OBS];
+let mut mask = [0.0f32; theseus_sm::N_ACTIONS];
+machine.write_observation(&mut obs);
+machine.write_action_mask(&mut mask);
+```
+
+```sh
+cargo test
+cargo run --example demo      # five historical layouts, explore + learned run
+cargo run --example sweep     # random solvable mazes from blank memory
+```
+
+Defaults follow the reference implementations: memory starts East, turn is
+clockwise, a wall contact rotates the stored direction, goal mode abandons after
+24 cell entries, and exploration skips the entrance direction once per cell
+entry. `with_turn` switches to counterclockwise.
+
+**Known limitation:** after a learned route is walled off, the deterministic
+exploration strategy can enter a stable cycle for some wall configurations. All
+five historical layouts and 700+ random solvable mazes from blank memory are
+validated, but conditioned relearning is not guaranteed by this implementation.
+See `docs/corpus-notes.md` for the reference-code lineage.
+
 ## Layout
 
 ```
+lib.rs                   theseus-sm core (no_std, zero dependencies)
+tests/                   engine, historical-layout, and proptest suites
+examples/                demo + random-maze sweep
 docs/
   references.md          Survey of codebases, demos, replicas, primary sources
+  corpus-notes.md        Architecture notes across the GitHub corpus
   sources/               Mirrored papers, film, articles, and scans
     SOURCES.md           Provenance, original URLs, checksums
 vendor/
@@ -39,14 +93,24 @@ exhaustive test fixtures.
 machine) included as an architectural reference for scaling the same pattern to
 a Cargo workspace with a WASM front end. See `docs/corpus-notes.md`.
 
-## Plan
+## Design notes
 
-1. Model the 5x5 reconfigurable maze and per-cell exit-direction memory.
-2. Implement the explore / goal state machine from Shannon's 1951 paper and the
-   HNF firmware.
-3. Expose deterministic stepping (observation, action mask, reset) for RL and
-   for a browser demo.
-4. Validate against the historical maze layouts in
-   `vendor/TheseusSimProcessing/Theseus/*.maze`.
+- **Maze** — two 30-bit masks (horizontal and vertical edges), boundary forced
+  closed, interior walls reconfigurable without touching memory.
+- **Memory** — one 2-bit last-exit direction per cell; a bump rotates it.
+- **Modes** — `Explore` rotates from memory on entry and skips the entrance on
+  its first rotation; `Goal` follows memory directly and falls back after 24
+  entries.
+- **Observation** — 168 floats: memory one-hot (100), current-cell walls (4),
+  goal (25), position (25), heading (4), mode (2), entry (4), entry lock,
+  goal-move progress, solved, just-entered. See `Theseus::write_observation`'s
+  doc comment for exact offsets. (`cargo doc --open`.)
+- **Action mask** — all four directions are legal attempts while running,
+  because a bump is a normal machine event. `write_open_mask` excludes walls.
+- **Replay** — `state_key()` packs the policy-relevant state into a `u128`.
 
-See `docs/references.md` for the simulation specification and source ranking.
+Next steps: add a WASM wrapper and a renderer, then use `apply(Action)` to
+evaluate learned policies against the historical autopilot.
+
+See `docs/references.md` for the source survey and
+`docs/corpus-notes.md` for the Rust/WASM architecture lineage.

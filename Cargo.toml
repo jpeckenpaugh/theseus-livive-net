@@ -1,0 +1,25 @@
+[package]
+name = "theseus-sm"
+version = "0.1.0"
+edition = "2021"
+description = "A deterministic, no_std state machine for Claude Shannon's maze-solving mouse, Theseus."
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/jpeckenpaugh/theseus"
+keywords = ["theseus", "shannon", "maze", "reinforcement-learning", "no_std"]
+categories = ["game-engines", "no-std", "science"]
+
+[lib]
+name = "theseus_sm"
+path = "lib.rs"
+
+[dependencies]
+
+[dev-dependencies]
+proptest = "1"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
