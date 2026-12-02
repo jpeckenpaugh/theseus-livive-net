@@ -15,6 +15,12 @@ This folder contains research notes and durable handoff documentation. Start wit
 - [`decisions.md`](decisions.md) — architectural and content decisions that should
   not be silently reversed.
 
+## Planned work
+
+- [`lab-plan.md`](lab-plan.md) — proposal for an interactive "Lab" mode: policy
+  presets, custom knobs, multi-board races, multi-mouse, variable-size and
+  door-linked mazes, with guardrails that keep the historical machine intact.
+
 ## Research
 
 - [`apparatus.md`](apparatus.md) — the physical carriage, relay bank, reed matrix,
