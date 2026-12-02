@@ -179,6 +179,35 @@ strip, and inspector drawer. `web/pest.js` exports
   cards with ON/OFF and OFF/5%/10%/20% intensity chips; armed count and
   difficulty stars; Clean sky and Recommended loadouts; live solved/looped/
   exhausted counters; last-fault readout.
+- **Forecast panel** (below the loadout): header `Forecast` plus the model hint
+  from `predictor_info()` (`model pest-1 · 90% top-1`); a `Purse` row with the
+  fake-points balance and `Pick the winner · +100`; and `#pest-forecast`, which
+  JavaScript fills with one row per policy (short name, estimate bar,
+  percentage, and a Pick button). The caveat line reads "linear model ·
+  estimate, not a calibrated probability." If `predict_odds` returns an empty
+  array the panel says `no forecast`; it never shows uniform odds as a guess.
+- **Pick state**: one policy at a time, clicking the same policy toggles it off.
+  The selected row is outlined in brass/cyan and its button reads `Picked` with
+  `aria-pressed="true"`. Pick buttons are disabled while a run is active,
+  including paused mid-run, so the wager cannot change after the seed is
+  chosen.
+- **Seed discipline**: odds are computed before Start. At Start, a pick
+  generates a fresh `u32` seed (crypto with Math.random fallback), stores it in
+  memory, and passes it to `Arena.from_preset`. The seed is not shown while the
+  run is live. Pause/Resume continues the same arena and seed.
+- **Finish and payout**: winner is the highest `points`; an all-zero table has
+  no winner. With a pick: `+100` if it is the unique or tied winner, `+20` if it
+  solved but did not win, otherwise `+0`. The purse persists as
+  `{ points, wins, plays }` under `theseus.lab.purse.v1`, starting at 500, and
+  never touches historical records. The result line reveals
+  `Seed <n> · Winner: <policy> · +<payout>` and shows **Replay seed**.
+- **Replay seed**: recreates the arena with the revealed seed and starts a fresh
+  run with **no wager** (the seed is known, so it cannot be staked).
+- **Void rule**: Reset or a maze/mode/fault change during a paid run voids the
+  wager, announces "Wager voided," clears the in-memory seed, and pays nothing.
+  A settled run has a paid flag and cannot pay twice.
+- **Storage**: localStorage is used only for the purse. Historical records and
+  the Workshop remain untouched. No network requests are made for the forecast.
 - Fault ids: `sensor-glitch`, `faulty-thruster`, `memory-corruption`,
   `bent-whisker`, `wind-shear`, `gear-fault`, `magnet-fault`, `instability`,
   `solar-flare`. The default loadout is sensor glitch + faulty thrusters at 10%
@@ -197,8 +226,8 @@ strip, and inspector drawer. `web/pest.js` exports
 
 `#lab/pest` mounts the Pest Control screen on boot and `hashchange`. It is
 never interpreted as a Lab policy named `pest`. Back/Escape returns to the
-Workshop (`#lab`), not the title screen. The predictor, odds, and betting layer
-is deliberately absent from this slice.
+Workshop (`#lab`), not the title screen. The forecast and fake-points wager live
+inside the inspector; they are a prediction game, not real-money gambling.
 
 ## Focus and keyboard
 
@@ -227,8 +256,9 @@ is deliberately absent from this slice.
 - `web/lab.css` — Workshop cabinet overrides: blueprint board, maze dial,
   policy cartridge bank, meters, and the `LAB` title-menu tag.
 - `web/pest.css` — Pest Control overrides: arena grid, mini-board cards,
-  fault loadout cards, intensity chips, mode control, and scoreboard. Scoped to
-  `.screen-pest` and the Workshop's Pest Control entry button.
+  fault loadout cards, intensity chips, mode control, scoreboard, and the
+  forecast/purse strip. Scoped to `.screen-pest` and the Workshop's Pest Control
+  entry button.
 - `web/library.css`, `web/lab.css`, and `web/pest.css` are loaded after
   `style.css`; overrides rely on that order. `lab.css` styles are scoped to
   `.screen-lab` and `.menu-btn-lab`; `pest.css` styles are scoped to
@@ -264,7 +294,8 @@ date plus an increment.
 - Reimplementing maze rules in JavaScript (including Lab policy decisions).
 - Reimplementing fault schedules, outcomes, or scoring in JavaScript; Pest
   Control must render only what the Rust `Arena` reports.
-- Faking a predictor, odds, or betting surface before that layer exists.
+- Reimplementing the predictor, odds, or payout in JavaScript; they come from
+  the Rust predictor/`Arena` and the fixed local purse rules.
 - Merging Lab or Pest Control controls into the historical run, or writing
   their results into the historical records namespace.
 - Shipping animated previews without a reduced-motion path.

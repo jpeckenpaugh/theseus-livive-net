@@ -1277,6 +1277,70 @@ export function lab_policy_names() {
 }
 
 /**
+ * Predicted win probabilities for one condition, as a `Float32Array`.
+ *
+ * `preset` is one of [`preset_names`], `mode` is one of [`fault_mode_names`],
+ * `faults_csv` is the usual `"sensor-glitch:10,faulty-thruster:10"` loadout, and
+ * `policies_csv` is comma-separated names from [`lab_policy_names`] (empty means
+ * all four). The probabilities are returned in request order and sum to one.
+ *
+ * On an unknown preset/mode, a malformed fault loadout, or an unknown policy
+ * name this returns an **empty array**. It never substitutes a uniform guess,
+ * so callers can tell "no model" from "the model says even odds".
+ *
+ * The predictor does not take the run seed; see the `theseus-lab` predictor
+ * module for the honesty rule.
+ * @param {string} preset
+ * @param {string} mode
+ * @param {string} faults_csv
+ * @param {string} policies_csv
+ * @returns {Float32Array}
+ */
+export function predict_odds(preset, mode, faults_csv, policies_csv) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(preset, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(mode, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passStringToWasm0(faults_csv, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len2 = WASM_VECTOR_LEN;
+        const ptr3 = passStringToWasm0(policies_csv, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len3 = WASM_VECTOR_LEN;
+        wasm.predict_odds(retptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var v5 = getArrayF32FromWasm0(r0, r1).slice();
+        wasm.__wbindgen_export3(r0, r1 * 4, 4);
+        return v5;
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
+ * Predictor metadata as JSON: version, training sample count, held-out
+ * accuracy, and the policy order used by [`predict_odds`].
+ * @returns {string}
+ */
+export function predictor_info() {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.predictor_info(retptr);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred1_0 = r0;
+        deferred1_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export3(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
  * Preset names, for convenience before constructing a session.
  * @returns {string}
  */
@@ -1306,6 +1370,9 @@ function __wbg_get_imports() {
             // Cast intrinsic for `Ref(String) -> Externref`.
             const ret = getStringFromWasm0(arg0, arg1);
             return addHeapObject(ret);
+        },
+        __wbindgen_object_drop_ref: function(arg0) {
+            takeObject(arg0);
         },
     };
     return {

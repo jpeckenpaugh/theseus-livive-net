@@ -372,6 +372,29 @@ export function lab_policy_label(name: string): string;
 export function lab_policy_names(): string;
 
 /**
+ * Predicted win probabilities for one condition, as a `Float32Array`.
+ *
+ * `preset` is one of [`preset_names`], `mode` is one of [`fault_mode_names`],
+ * `faults_csv` is the usual `"sensor-glitch:10,faulty-thruster:10"` loadout, and
+ * `policies_csv` is comma-separated names from [`lab_policy_names`] (empty means
+ * all four). The probabilities are returned in request order and sum to one.
+ *
+ * On an unknown preset/mode, a malformed fault loadout, or an unknown policy
+ * name this returns an **empty array**. It never substitutes a uniform guess,
+ * so callers can tell "no model" from "the model says even odds".
+ *
+ * The predictor does not take the run seed; see the `theseus-lab` predictor
+ * module for the honesty rule.
+ */
+export function predict_odds(preset: string, mode: string, faults_csv: string, policies_csv: string): Float32Array;
+
+/**
+ * Predictor metadata as JSON: version, training sample count, held-out
+ * accuracy, and the policy order used by [`predict_odds`].
+ */
+export function predictor_info(): string;
+
+/**
  * Preset names, for convenience before constructing a session.
  */
 export function preset_names(): string;
@@ -427,6 +450,8 @@ export interface InitOutput {
     readonly labsession_tick: (a: number) => number;
     readonly labsession_timeouts: (a: number) => number;
     readonly labsession_unique_cells_visited: (a: number) => number;
+    readonly predict_odds: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
+    readonly predictor_info: (a: number) => void;
     readonly preset_names: (a: number) => void;
     readonly session_action_mask: (a: number, b: number) => void;
     readonly session_cell_walls: (a: number, b: number, c: number) => void;

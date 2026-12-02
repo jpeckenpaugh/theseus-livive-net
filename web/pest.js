@@ -10,12 +10,18 @@
 //   pest.show()  pest.hide()  pest.back()  pest.suspend()
 //   pest.setReducedMotion(flag)  pest.destroy()
 //
-// There is no predictor, odds, betting, or storage in this slice.
+// The forecast strip adds a spectator prediction game: the Rust predictor
+// returns per-policy win estimates from (maze, mode, faults) only, and a
+// fake-points purse is kept in its own `theseus.lab.*` namespace. The run seed
+// is generated at Start, after the odds are drawn, and is never fed back to the
+// predictor. No real money, no network.
 
 import {
   Arena,
   lab_policy_names,
   lab_policy_label,
+  predict_odds,
+  predictor_info,
   preset_names,
 } from "./pkg/theseus_wasm.js";
 
@@ -25,6 +31,11 @@ const GOAL = 24;
 const ARENA_SEED = 0x9e3779b9;
 const AUTO_BASE = 420;
 const AUTO_SCALE = 3;
+
+const PURSE_KEY = "theseus.lab.purse.v1";
+const PURSE_START = 500;
+const PAYOUT_WIN = 100;
+const PAYOUT_SOLVED = 20;
 
 const PRESET_ORDER = ["getty", "trace", "video1", "video2", "video2a"];
 const PRESET_LABELS = {
@@ -138,6 +149,8 @@ export function createPestController({ wasm, onLeave } = {}) {
     Arena,
     lab_policy_names,
     lab_policy_label,
+    predict_odds,
+    predictor_info,
     preset_names,
   };
 
@@ -171,6 +184,11 @@ export function createPestController({ wasm, onLeave } = {}) {
   const lastFaultEl = screen.querySelector("#pest-last-fault");
   const panelToggle = screen.querySelector("#pest-panel-toggle");
   const panelClose = screen.querySelector("#pest-panel-close");
+  const forecastEl = screen.querySelector("#pest-forecast");
+  const forecastModelEl = screen.querySelector("#pest-forecast-model");
+  const pursePointsEl = screen.querySelector("#pest-purse-points");
+  const predictionResultEl = screen.querySelector("#pest-prediction-result");
+  const replaySeedBtn = screen.querySelector("#pest-replay-seed");
 
   const reduceQuery =
     typeof window !== "undefined" && window.matchMedia
@@ -193,6 +211,17 @@ export function createPestController({ wasm, onLeave } = {}) {
   let reduceOverride = null;
   let arenaBroken = false;
   let cards = [];
+
+  // Forecast / wager state. `seed` is the in-memory run seed; it is never
+  // rendered until `revealedSeed` is set at settle time.
+  let pick = null;
+  let odds = [];
+  let seed = ARENA_SEED;
+  let revealedSeed = null;
+  let runActive = false;
+  let wagerActive = false;
+  let paid = false;
+  let purse = loadPurse();
 
   function splitList(value) {
     return String(value || "")
@@ -244,6 +273,210 @@ export function createPestController({ wasm, onLeave } = {}) {
 
   function faultName(id) {
     return FAULT_BY_ID[id]?.name || id;
+  }
+
+  /* ── purse and forecast ─────────────────────────────────── */
+
+  function cleanCount(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number) || number < 0) return 0;
+    return Math.floor(number);
+  }
+
+  function loadPurse() {
+    const fresh = { points: PURSE_START, wins: 0, plays: 0 };
+    if (typeof localStorage === "undefined") return fresh;
+    let raw = null;
+    try {
+      raw = localStorage.getItem(PURSE_KEY);
+    } catch {
+      return fresh;
+    }
+    if (!raw) return fresh;
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return fresh;
+      return {
+        points: cleanCount(parsed.points),
+        wins: cleanCount(parsed.wins),
+        plays: cleanCount(parsed.plays),
+      };
+    } catch {
+      return fresh;
+    }
+  }
+
+  function savePurse() {
+    purse.points = cleanCount(purse.points);
+    purse.wins = cleanCount(purse.wins);
+    purse.plays = cleanCount(purse.plays);
+    if (typeof localStorage === "undefined") return;
+    try {
+      localStorage.setItem(
+        PURSE_KEY,
+        JSON.stringify({
+          points: purse.points,
+          wins: purse.wins,
+          plays: purse.plays,
+        }),
+      );
+    } catch {
+      /* storage may be full or blocked; the purse stays in memory */
+    }
+  }
+
+  function updatePurse() {
+    if (!pursePointsEl) return;
+    pursePointsEl.textContent = String(cleanCount(purse.points));
+    pursePointsEl.title = `${cleanCount(purse.wins)} wins · ${cleanCount(
+      purse.plays,
+    )} wagers`;
+  }
+
+  function randomSeed() {
+    try {
+      if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+        return crypto.getRandomValues(new Uint32Array(1))[0] >>> 0;
+      }
+    } catch {
+      /* fall through to Math.random */
+    }
+    return Math.floor(Math.random() * 0x100000000) >>> 0;
+  }
+
+  function wagerInProgress() {
+    return runActive && wagerActive && !paid;
+  }
+
+  function clearReveal() {
+    revealedSeed = null;
+    if (predictionResultEl) {
+      predictionResultEl.hidden = true;
+      predictionResultEl.textContent = "";
+    }
+    if (replaySeedBtn) replaySeedBtn.hidden = true;
+  }
+
+  function showVoidNotice() {
+    if (!predictionResultEl) return;
+    predictionResultEl.textContent = "Wager voided — conditions changed.";
+    predictionResultEl.hidden = false;
+  }
+
+  function updateModelHint() {
+    if (!forecastModelEl) return;
+    let info = null;
+    try {
+      if (typeof api.predictor_info === "function") {
+        info = JSON.parse(api.predictor_info());
+      }
+    } catch {
+      info = null;
+    }
+    const version = info && typeof info.version === "string" ? info.version : "";
+    const accuracy = info ? Number(info.accuracy) : NaN;
+    if (version && Number.isFinite(accuracy)) {
+      forecastModelEl.textContent = `model ${version} · ${Math.round(
+        accuracy * 100,
+      )}% top-1`;
+    } else if (version) {
+      forecastModelEl.textContent = `model ${version}`;
+    } else {
+      forecastModelEl.textContent = "model estimate";
+    }
+  }
+
+  function refreshForecast() {
+    updateModelHint();
+    odds = [];
+    if (typeof api.predict_odds === "function") {
+      try {
+        const raw = api.predict_odds(
+          maze,
+          mode,
+          faultsCsv(),
+          policies.join(","),
+        );
+        if (raw && raw.length === policies.length) {
+          odds = Array.from(raw, (value) => {
+            const number = Number(value);
+            if (!Number.isFinite(number)) return 0;
+            return Math.max(0, Math.min(1, number));
+          });
+        }
+      } catch (error) {
+        console.error("[Theseus pest]", error);
+        odds = [];
+      }
+    }
+    if (odds.length === 0) pick = null;
+    renderForecast();
+  }
+
+  function renderForecast() {
+    if (!forecastEl) return;
+    forecastEl.replaceChildren();
+    updatePurse();
+
+    if (odds.length !== policies.length || odds.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "pest-forecast-empty";
+      empty.textContent = "no forecast";
+      forecastEl.append(empty);
+      return;
+    }
+
+    policies.forEach((name, index) => {
+      const value = odds[index];
+      const selected = pick === name;
+
+      const row = document.createElement("div");
+      row.className = "pest-forecast-row";
+      row.dataset.policy = name;
+      row.dataset.selected = String(selected);
+
+      const label = document.createElement("span");
+      label.className = "pest-forecast-name";
+      label.textContent = policyShort(name);
+
+      const bar = document.createElement("span");
+      bar.className = "pest-forecast-bar";
+      bar.setAttribute("aria-hidden", "true");
+      const fill = document.createElement("span");
+      fill.className = "pest-forecast-fill";
+      fill.style.width = `${Math.max(0, Math.min(100, value * 100)).toFixed(1)}%`;
+      bar.append(fill);
+
+      const pct = document.createElement("span");
+      pct.className = "pest-forecast-pct";
+      pct.textContent = `${Math.round(value * 100)}%`;
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "pest-pick";
+      button.textContent = selected ? "Picked" : "Pick";
+      button.setAttribute("aria-pressed", String(selected));
+      button.setAttribute(
+        "aria-label",
+        `${selected ? "Clear pick for" : "Pick"} ${policyShort(name)}`,
+      );
+      button.disabled = runActive;
+      button.addEventListener("click", () => togglePick(name), { signal });
+
+      row.append(label, bar, pct, button);
+      forecastEl.append(row);
+    });
+  }
+
+  function togglePick(name) {
+    if (runActive) {
+      announce("Picks are locked while a run is active.");
+      return;
+    }
+    if (!policies.includes(name) || odds.length !== policies.length) return;
+    pick = pick === name ? null : name;
+    renderForecast();
+    announce(pick ? `Pick: ${policyShort(pick)}.` : "Pick cleared.");
   }
 
   function isReduced() {
@@ -406,10 +639,13 @@ export function createPestController({ wasm, onLeave } = {}) {
   }
 
   function afterLoadoutChange(message) {
+    const voided = wagerInProgress();
     stopAuto();
     syncFaultCards();
     createArena();
-    announce(`${message} ${mixSummary()}`);
+    refreshForecast();
+    if (voided) showVoidNotice();
+    announce(`${message}${voided ? " Wager voided." : ""} ${mixSummary()}`);
   }
 
   function mixSummary() {
@@ -514,16 +750,21 @@ export function createPestController({ wasm, onLeave } = {}) {
     }
   }
 
-  function createArena() {
+  function createArena(seedValue) {
     stopAuto();
     safeFree();
     arenaBroken = false;
+    runActive = false;
+    wagerActive = false;
+    paid = false;
+    seed = Number.isFinite(seedValue) ? seedValue >>> 0 : ARENA_SEED;
+    clearReveal();
     try {
       arena = api.Arena.from_preset(
         maze,
         START,
         GOAL,
-        ARENA_SEED,
+        seed,
         mode,
         policies.join(","),
         faultsCsv(),
@@ -534,12 +775,26 @@ export function createPestController({ wasm, onLeave } = {}) {
     }
     syncStartButton();
     renderAll();
+    renderForecast();
     return arena;
   }
 
-  function ensureArena() {
-    if (!arena) createArena();
-    return arena;
+  // Begin a fresh run. The forecast is refreshed before any seed exists, then a
+  // seed is generated only for a declared wager. The seed is never passed to
+  // the predictor and is not rendered until the run settles.
+  function beginRun() {
+    refreshForecast();
+    const canWager = Boolean(
+      pick && odds.length === policies.length && policies.includes(pick),
+    );
+    const runSeed = canWager ? randomSeed() : ARENA_SEED;
+    createArena(runSeed);
+    if (!arena) return false;
+    runActive = true;
+    wagerActive = canWager;
+    paid = false;
+    renderForecast();
+    return true;
   }
 
   function arenaCall(method, ...args) {
@@ -937,15 +1192,71 @@ export function createPestController({ wasm, onLeave } = {}) {
     syncStartButton();
   }
 
+  // Settle the wager exactly once. The winner is the highest score; a tie
+  // shares the win, and an all-zero table has no winner. Picks are scored
+  // against the final board points, not the pre-run forecast.
+  function settleWager() {
+    if (!arena || !wagerActive || paid) {
+      runActive = false;
+      renderForecast();
+      return "";
+    }
+    paid = true;
+
+    const count = boardCount();
+    const points = [];
+    for (let i = 0; i < count; i += 1) {
+      points.push(arenaCall("points", i) ?? 0);
+    }
+    const max = points.reduce((best, value) => Math.max(best, value), 0);
+    const winnerIndexes = [];
+    for (let i = 0; i < points.length; i += 1) {
+      if (max > 0 && points[i] === max) winnerIndexes.push(i);
+    }
+    const hasWinner = winnerIndexes.length > 0;
+    const winnerName = hasWinner
+      ? winnerIndexes.map((index) => policyShort(policies[index])).join(" / ")
+      : "no winner";
+
+    const pickIndex = policies.indexOf(pick);
+    const pickPoints = pickIndex >= 0 ? points[pickIndex] ?? 0 : 0;
+    const pickOutcome =
+      pickIndex >= 0 ? arenaCall("outcome", pickIndex) ?? 0 : 0;
+    let payout = 0;
+    if (hasWinner && pickPoints === max) payout = PAYOUT_WIN;
+    else if (pickOutcome === 1) payout = PAYOUT_SOLVED;
+
+    purse.points = cleanCount(purse.points) + payout;
+    purse.plays = cleanCount(purse.plays) + 1;
+    if (payout === PAYOUT_WIN) purse.wins = cleanCount(purse.wins) + 1;
+    savePurse();
+    updatePurse();
+
+    revealedSeed = seed;
+    if (predictionResultEl) {
+      predictionResultEl.textContent = `Seed ${revealedSeed} · Winner: ${winnerName} · +${payout}`;
+      predictionResultEl.hidden = false;
+    }
+    if (replaySeedBtn) replaySeedBtn.hidden = false;
+
+    runActive = false;
+    wagerActive = false;
+    renderForecast();
+
+    const pickName = pick ? policyShort(pick) : "no pick";
+    return `Seed ${revealedSeed}. Winner: ${winnerName}. ${pickName} plus ${payout} points. Purse ${purse.points}.`;
+  }
+
   function finish(reason) {
     stopAuto();
     const solved = arenaCall("solved_count") ?? 0;
     const looped = arenaCall("looped_count") ?? 0;
     const exhausted = arenaCall("exhausted_count") ?? 0;
     const points = arenaCall("total_points") ?? 0;
+    const wagerNote = settleWager();
     renderAll();
     announce(
-      `${reason || "Arena finished."} ${solved} solved, ${looped} looped, ${exhausted} exhausted. ${points} points.`,
+      `${reason || "Arena finished."} ${solved} solved, ${looped} looped, ${exhausted} exhausted. ${points} points. ${wagerNote}`.trim(),
     );
   }
 
@@ -958,8 +1269,13 @@ export function createPestController({ wasm, onLeave } = {}) {
       console.error("[Theseus pest]", error);
       safeFree();
       arenaBroken = true;
+      runActive = false;
+      wagerActive = false;
+      paid = false;
+      seed = null;
       stopAuto();
       renderAll();
+      renderForecast();
       announce("The arena was released after an error. Press Reset to rebuild it.");
       return false;
     }
@@ -978,24 +1294,29 @@ export function createPestController({ wasm, onLeave } = {}) {
     timer = setTimeout(loop, delayMs());
   }
 
-  function startAuto() {
+  function startAuto(note) {
     if (isReduced()) {
       stopAuto();
       updateStatusOnly();
       announce("Reduced motion: use Step to advance the arena.");
       return;
     }
-    if (!arena || allFinished()) createArena();
-    if (!arena) {
-      announce("The arena is unavailable.");
-      return;
+    if (!arena || !runActive || allFinished()) {
+      if (!beginRun()) {
+        announce("The arena is unavailable.");
+        return;
+      }
     }
     auto = true;
     clearTimer();
     syncStartButton();
     updateStatusOnly();
+    const wagerNote = wagerActive
+      ? ` Wager: ${policyShort(pick)}, ${PAYOUT_WIN} points if it wins.`
+      : "";
     announce(
-      `Started: ${MODE_LABELS[mode]} faults, ${armedCount()} armed. Every policy plays the same maze and fault timeline.`,
+      note ||
+        `Started: ${MODE_LABELS[mode]} faults, ${armedCount()} armed. Every policy plays the same maze and fault timeline.${wagerNote}`,
     );
     timer = setTimeout(loop, delayMs());
   }
@@ -1012,13 +1333,15 @@ export function createPestController({ wasm, onLeave } = {}) {
 
   function step() {
     stopAuto();
-    if (!ensureArena()) {
-      announce("The arena is unavailable.");
+    if (arena && allFinished()) {
+      announce("The arena is finished. Press Start to run again.");
       return;
     }
-    if (allFinished()) {
-      announce("The arena is finished. Press Reset to run again.");
-      return;
+    if (!arena || !runActive) {
+      if (!beginRun()) {
+        announce("The arena is unavailable.");
+        return;
+      }
     }
     const before = arenaCall("steps", 0) ?? 0;
     const advanced = advance();
@@ -1029,10 +1352,15 @@ export function createPestController({ wasm, onLeave } = {}) {
   }
 
   function reset() {
+    const voided = wagerInProgress();
     stopAuto();
     createArena();
+    refreshForecast();
+    if (voided) showVoidNotice();
     if (arena) {
-      announce(`Reset. ${mixSummary()} Press Start.`);
+      announce(
+        `Reset.${voided ? " Wager voided." : ""} ${mixSummary()} Press Start.`,
+      );
     } else {
       announce("Reset failed; the arena is unavailable.");
     }
@@ -1040,20 +1368,30 @@ export function createPestController({ wasm, onLeave } = {}) {
 
   function changeMode(next) {
     if (!MODE_LABELS[next] || next === mode) return;
+    const voided = wagerInProgress();
     stopAuto();
     mode = next;
     syncModeBank();
     createArena();
-    announce(`Fault mode: ${MODE_LABELS[mode]}. ${mixSummary()}`);
+    refreshForecast();
+    if (voided) showVoidNotice();
+    announce(
+      `Fault mode: ${MODE_LABELS[mode]}.${voided ? " Wager voided." : ""} ${mixSummary()}`,
+    );
   }
 
   function changeMaze(id) {
     if (!mazes.includes(id) || id === maze) return;
+    const voided = wagerInProgress();
     stopAuto();
     maze = id;
     updateMazeLabel();
     createArena();
-    announce(`Maze: ${mazeLabel(maze)}. ${mixSummary()}`);
+    refreshForecast();
+    if (voided) showVoidNotice();
+    announce(
+      `Maze: ${mazeLabel(maze)}.${voided ? " Wager voided." : ""} ${mixSummary()}`,
+    );
   }
 
   function cycleMaze(direction) {
@@ -1064,11 +1402,33 @@ export function createPestController({ wasm, onLeave } = {}) {
   }
 
   function setLoadoutAndRebuild(next, message) {
+    const voided = wagerInProgress();
     stopAuto();
     setLoadout(next);
     syncFaultCards();
     createArena();
-    announce(`${message} ${mixSummary()}`);
+    refreshForecast();
+    if (voided) showVoidNotice();
+    announce(`${message}${voided ? " Wager voided." : ""} ${mixSummary()}`);
+  }
+
+  // Replay the revealed seed. The replayed run is deliberately unwagered: the
+  // seed is now known, so paying on it would be trivial. The pick is kept as a
+  // forecast preference but is not staked.
+  function replaySeed() {
+    if (revealedSeed === null) return;
+    const replay = revealedSeed;
+    stopAuto();
+    createArena(replay);
+    if (!arena) {
+      announce("The arena is unavailable.");
+      return;
+    }
+    runActive = true;
+    wagerActive = false;
+    paid = false;
+    renderForecast();
+    startAuto(`Replaying seed ${replay} with no wager.`);
   }
 
   /* ── public controller ──────────────────────────────────── */
@@ -1076,6 +1436,7 @@ export function createPestController({ wasm, onLeave } = {}) {
   function show() {
     if (!arena) createArena();
     else renderAll();
+    refreshForecast();
     announce(
       `Pest Control. ${MODE_LABELS[mode]} faults, ${armedCount()} armed. Press Start.`,
     );
@@ -1119,6 +1480,9 @@ export function createPestController({ wasm, onLeave } = {}) {
   if (autoBtn) autoBtn.addEventListener("click", toggleAuto, { signal });
   if (stepBtn) stepBtn.addEventListener("click", step, { signal });
   if (resetBtn) resetBtn.addEventListener("click", reset, { signal });
+  if (replaySeedBtn) {
+    replaySeedBtn.addEventListener("click", replaySeed, { signal });
+  }
   if (mazePrev) mazePrev.addEventListener("click", () => cycleMaze(-1), { signal });
   if (mazeNext) mazeNext.addEventListener("click", () => cycleMaze(1), { signal });
   if (panelToggle) {
@@ -1185,6 +1549,7 @@ export function createPestController({ wasm, onLeave } = {}) {
   setLoadout(DEFAULT_LOADOUT);
   syncFaultCards();
   renderAll();
+  refreshForecast();
 
   return {
     element: screen,

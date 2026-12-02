@@ -35,12 +35,18 @@
 
 mod arena;
 mod faults;
+mod predictor;
+mod predictor_weights;
 
 pub use arena::{
     Arena, ArenaBoard, ArenaConfig, ArenaOutcome, LoopDetector, ARENA_STEP_BUDGET, STAGNATION_LIMIT,
 };
 pub use faults::{
     parse_faults_csv, FaultEvent, FaultKind, FaultMode, FaultSchedule, FaultSpec,
+};
+pub use predictor::{
+    feature_vector, predict_win_probabilities, predictor_info, PredictorInfo, FEATURE_COUNT,
+    MAZE_IDS, MODE_IDS,
 };
 
 use faults::{direction_from_hash, effect_hash, mix64};

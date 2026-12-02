@@ -5,8 +5,8 @@
 //! The rules live in the `no_std` core.
 
 use theseus_lab::{
-    parse_faults_csv, Arena as LabArena, ArenaConfig, FaultKind, FaultMode, FaultSpec,
-    LabSession as Lab, PolicyKind,
+    parse_faults_csv, predict_win_probabilities, predictor_info as lab_predictor_info,
+    Arena as LabArena, ArenaConfig, FaultKind, FaultMode, FaultSpec, LabSession as Lab, PolicyKind,
 };
 use theseus_sm::{
     Action, Cell, Direction, Maze, Mode, RandomPolicy, Status, StepResult, Theseus, N_ACTIONS,
@@ -676,10 +676,7 @@ impl Arena {
 
     /// Policy name for one board.
     pub fn policy(&self, index: usize) -> Result<String, JsValue> {
-        Ok(arena_board(&self.inner, index)?
-            .policy()
-            .name()
-            .to_string())
+        Ok(arena_board(&self.inner, index)?.policy().name().to_string())
     }
 
     /// Current cell index in 0..25.
@@ -779,4 +776,41 @@ pub fn fault_mode_names() -> String {
         .map(|mode| mode.id())
         .collect::<Vec<_>>()
         .join(",")
+}
+
+// ---------------------------------------------------------------------------
+// Pest Control predictor
+// ---------------------------------------------------------------------------
+
+/// Predicted win probabilities for one condition, as a `Float32Array`.
+///
+/// `preset` is one of [`preset_names`], `mode` is one of [`fault_mode_names`],
+/// `faults_csv` is the usual `"sensor-glitch:10,faulty-thruster:10"` loadout, and
+/// `policies_csv` is comma-separated names from [`lab_policy_names`] (empty means
+/// all four). The probabilities are returned in request order and sum to one.
+///
+/// On an unknown preset/mode, a malformed fault loadout, or an unknown policy
+/// name this returns an **empty array**. It never substitutes a uniform guess,
+/// so callers can tell "no model" from "the model says even odds".
+///
+/// The predictor does not take the run seed; see the `theseus-lab` predictor
+/// module for the honesty rule.
+#[wasm_bindgen]
+pub fn predict_odds(preset: &str, mode: &str, faults_csv: &str, policies_csv: &str) -> Vec<f32> {
+    let faults = match parse_faults_csv(faults_csv) {
+        Ok(faults) => faults,
+        Err(_) => return Vec::new(),
+    };
+    let policies = match policies_from_csv(policies_csv) {
+        Ok(policies) => policies,
+        Err(_) => return Vec::new(),
+    };
+    predict_win_probabilities(preset, mode, &faults, &policies).unwrap_or_default()
+}
+
+/// Predictor metadata as JSON: version, training sample count, held-out
+/// accuracy, and the policy order used by [`predict_odds`].
+#[wasm_bindgen]
+pub fn predictor_info() -> String {
+    lab_predictor_info().to_json()
 }

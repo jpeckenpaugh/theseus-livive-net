@@ -169,8 +169,34 @@ Route: `#lab/pest` (entry: **PEST CONTROL** in the Workshop runbar).
 - Reduced motion (media query or Settings toggle): Start does not enter the auto
   loop; Step still advances one tick.
 - No native `<select>` appears on the Pest Control surface.
-- No console errors; nothing is written to `localStorage`; the historical run
-  and the Workshop are unchanged.
+- No console errors; only the purse is written to `localStorage` (historical
+  records and the Workshop stay untouched).
+
+### Pest Control forecast and wager
+
+Route: `#lab/pest`.
+
+- The Forecast panel shows `model pest-1 · 90% top-1` (from
+  `predictor_info()`), a Purse starting at 500, `Pick the winner · +100`, and
+  one row per policy with a bar, percentage, and Pick button.
+- Change maze, fault mode, and loadout: the estimate bars and percentages
+  redraw. On a forced empty `predict_odds` result the panel reads `no forecast`;
+  it never shows uniform odds.
+- Click a Pick button: that row gets the selected outline and the button reads
+  `Picked`; click it again to clear. Only one policy is selected at a time.
+- With a pick, press Start: the seed is not shown anywhere during the run. Pick
+  buttons are disabled while running and while paused; Pause/Resume continues
+  the same boards and seed.
+- Let the arena finish: the result line reveals `Seed <n> · Winner: <policy> ·
+  +<payout>`, **Replay seed** appears, and the purse updates by the fixed
+  `+100`/`+20`/`+0` rule. Reload the page: the purse persists under
+  `theseus.lab.purse.v1`. Finish cannot pay twice (paid flag).
+- Click **Replay seed**: the arena restarts on the revealed seed with no wager;
+  no payout is attached to the replay.
+- Start a paid run, then Reset or change maze/mode/faults mid-run: the live
+  region announces "Wager voided," no payout occurs, and the seed is cleared.
+- Start and finish a run with no pick: it runs normally and no wager is scored.
+- No network requests are made for odds; no console errors.
 
 ### Visual checks
 

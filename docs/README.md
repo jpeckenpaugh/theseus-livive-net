@@ -18,11 +18,13 @@ This folder contains research notes and durable handoff documentation. Start wit
 ## Lab work
 
 - [`lab-plan.md`](lab-plan.md) — the Lab design. Slice 1 (the `theseus-lab` crate
-  and its boundaries), slice 2 (the Workshop), and the fault/arena scaffold are
-  implemented; custom knobs, multi-mouse, and variable-size mazes remain proposed.
+  and its boundaries), slice 2 (the Workshop), the fault/arena scaffold, and the
+  predictor/forecast/wager scaffold are implemented; custom knobs, multi-mouse,
+  variable-size mazes, and calibration remain proposed.
 - [`faults-and-oracle.md`](faults-and-oracle.md) — fault injection (mechanical,
-  magnetic, EM, instability) and the Pest Control arena. The fault/arena scaffold
-  is implemented; the predictor/odds layer and betting remain deferred.
+  magnetic, EM, instability), the Pest Control arena, and its fake-points
+  prediction strip. The linear predictor, hidden seed, `+100`/`+20` payout, and
+  purse are implemented; richer pick types and calibration remain deferred.
 
 ## Research
 

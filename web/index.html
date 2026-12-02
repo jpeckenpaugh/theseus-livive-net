@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0d0c0a" />
     <title>Theseus — Shannon's Maze Mouse</title>
-    <link rel="stylesheet" href="./style.css?v=2026-12-02.19" />
-    <link rel="stylesheet" href="./library.css?v=2026-12-02.19" />
-    <link rel="stylesheet" href="./lab.css?v=2026-12-02.19" />
-    <link rel="stylesheet" href="./pest.css?v=2026-12-02.19" />
+    <link rel="stylesheet" href="./style.css?v=2026-12-02.20" />
+    <link rel="stylesheet" href="./library.css?v=2026-12-02.20" />
+    <link rel="stylesheet" href="./lab.css?v=2026-12-02.20" />
+    <link rel="stylesheet" href="./pest.css?v=2026-12-02.20" />
   </head>
   <body class="xray">
     <div class="fx-scanlines" aria-hidden="true"></div>
@@ -547,6 +547,22 @@
           <aside class="inspector pest-inspector" id="pest-inspector">
             <button id="pest-panel-close" class="icon-btn panel-close" type="button" title="Close">×</button>
 
+            <section class="panel-section pest-forecast-panel">
+              <div class="section-head">
+                <h2>Forecast</h2>
+                <span class="hint" id="pest-forecast-model">model estimate</span>
+              </div>
+              <div class="pest-purse">
+                <span class="pest-purse-label">Purse</span>
+                <strong id="pest-purse-points">500</strong>
+              </div>
+              <p class="pest-purse-rule">Pick the winner · +100</p>
+              <div class="pest-forecast" id="pest-forecast" role="group" aria-label="Forecast"></div>
+              <p class="pest-forecast-caveat">linear model · estimate, not a calibrated probability.</p>
+              <p class="pest-prediction-result" id="pest-prediction-result" hidden></p>
+              <button type="button" id="pest-replay-seed" hidden>Replay seed</button>
+            </section>
+
             <section class="panel-section">
               <div class="section-head">
                 <h2>Fault mode</h2>
@@ -596,7 +612,9 @@
               <p class="pest-note">
                 Every policy plays the identical maze and the identical fault timeline.
                 Fault events, outcomes, and points come from the Rust <code>Arena</code>;
-                the browser only advances and draws. Predictor and betting are not built.
+                the browser only advances and draws. The forecast is a linear model
+                estimate from maze, mode, and faults; the run seed is chosen only at
+                Start and stays hidden until the run ends.
               </p>
             </section>
           </aside>
@@ -702,6 +720,6 @@
       </section>
     </div>
 
-    <script type="module" src="./app.js?v=2026-12-02.19"></script>
+    <script type="module" src="./app.js?v=2026-12-02.20"></script>
   </body>
 </html>

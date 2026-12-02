@@ -120,6 +120,29 @@ maze under one fault schedule:
 The fault schedule, per-board realization, loop detection, outcome taxonomy, and
 points formula live in `crates/theseus-lab`. The browser never computes them.
 
+### Predictor WASM ABI
+
+`crates/theseus-wasm` exposes two free functions over the committed
+`theseus-lab` predictor:
+
+- `predict_odds(preset, mode, faultsCsv, policiesCsv) -> Float32Array` returns
+  per-policy win estimates in request order. It is a softmax over the requested
+  policies from a multinomial logistic regression (`pest-1`, 18 features, four
+  18-coefficient vectors). An empty policy list, unknown preset/mode, malformed
+  loadout, or unknown policy returns an **empty array**; callers must show "no
+  forecast" rather than substitute uniform odds.
+- `predictor_info() -> string` returns JSON:
+  `{"version","samples","accuracy","policies"}`.
+
+The predictor's inputs are `(maze, mode, fault intensities, requested policies)`
+only. It never receives the run seed. In `#lab/pest`, `web/pest.js` calls
+`predict_odds` whenever maze, mode, or faults change and on show, then renders
+the bars and percentages. The seed is generated at Start **after** the odds are
+drawn, passed only to `Arena.from_preset`, held in memory, and revealed at
+finish. The browser also owns the fixed `+100`/`+20` payout and the
+`theseus.lab.purse.v1` fake-points purse; it does not simulate policies or
+faults to compute odds.
+
 ## Browser shell
 
 `web/index.html` contains all screens and static shell chrome.
@@ -225,8 +248,18 @@ button. It returns
 - `suspend()`/`hide()` stop the timer; the arena is kept so returning resumes
   from the same state. `destroy()` releases it. `setReducedMotion(true)`
   disables auto-run and leaves Step available.
-- No predictor, odds, betting, or storage exists in this slice. There is no
-  native `<select>` on the surface.
+- The Forecast panel calls `predict_odds` for the current maze/mode/loadout and
+  renders an estimate bar, percentage, and Pick button per policy. The model
+  hint comes from defensively parsed `predictor_info()`. Empty odds render
+  `no forecast`.
+- At Start (or the first Step), a pick triggers a fresh `u32` seed after the
+  forecast is drawn. The seed goes to `Arena.from_preset`, stays in memory, and
+  is rendered only at finish. Pause/Resume keeps the same arena.
+- Finish computes the winner from `Arena.points`, settles the fixed
+  `+100`/`+20` fake-points payout once, persists `{ points, wins, plays }` under
+  `theseus.lab.purse.v1`, reveals the seed, and offers **Replay seed** (replay is
+  unwagered). Reset or a condition change during a paid run voids the wager.
+- No native `<select>` exists on the surface.
 
 Route:
 
@@ -251,7 +284,7 @@ The generated files are committed so GitHub Pages can publish `web/` directly.
 ## Versioning
 
 `web/index.html` and `web/app.js` use a shared asset query string such as
-`?v=2026-12-02.19`. Bump it whenever CSS/JS changes so browsers do not serve stale
+`?v=2026-12-02.20`. Bump it whenever CSS/JS changes so browsers do not serve stale
 shell files. Data JSON requests are fetched with `cache: "no-cache"`; voice and
 image filenames are content-specific.
 

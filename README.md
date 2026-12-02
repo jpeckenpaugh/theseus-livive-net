@@ -97,8 +97,13 @@ timeline, with nine physical faults (sensor glitch, faulty thrusters, relay bit
 flip, bent whisker, floor draft, gear fault, magnet fault, table shake, solar
 flare), Clean/Shared/Independent modes, and solved/looped/exhausted outcomes.
 The fault schedule, outcomes, and points are computed in Rust; the browser only
-advances and draws. The predictor, odds, and betting layer is deliberately not
-built yet.
+advances and draws. A **Forecast** strip adds a fake-points prediction game: the
+Rust `pest-1` linear model estimates each policy's win chance from the maze,
+mode, and faults, you pick a winner, and the run seed is generated only at Start
+and revealed at finish. A correct pick pays `+100`, a solved pick that did not
+win pays `+20`, and the purse persists separately under
+`theseus.lab.purse.v1`. It is an estimate for spectators, not real-money
+gambling, and the predictor never sees the seed.
 
 ### Deployment
 

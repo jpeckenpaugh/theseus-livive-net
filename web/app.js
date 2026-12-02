@@ -1,10 +1,10 @@
 import init, { Session, preset_names } from "./pkg/theseus_wasm.js";
-import { Sound } from "./audio.js?v=2026-12-02.19";
-import { Records } from "./records.js?v=2026-12-02.19";
-import { installMenuNav, focusFirst } from "./input.js?v=2026-12-02.19";
-import { mountLibrary } from "./library.js?v=2026-12-02.19";
-import { createLabController } from "./lab.js?v=2026-12-02.19";
-import { createPestController } from "./pest.js?v=2026-12-02.19";
+import { Sound } from "./audio.js?v=2026-12-02.20";
+import { Records } from "./records.js?v=2026-12-02.20";
+import { installMenuNav, focusFirst } from "./input.js?v=2026-12-02.20";
+import { mountLibrary } from "./library.js?v=2026-12-02.20";
+import { createLabController } from "./lab.js?v=2026-12-02.20";
+import { createPestController } from "./pest.js?v=2026-12-02.20";
 
 const N = 5;
 const MARGIN = 45;

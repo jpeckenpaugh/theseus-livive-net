@@ -1,17 +1,20 @@
 # The Lab: interactive behavioral policy (proposal)
 
 Status: **slice 1 implemented; browser destination implemented in slice 2;
-fault/arena scaffold implemented in slice 3.** The Rust crate
-`crates/theseus-lab` exists with a restricted `View`, the `Brain` trait,
-`LabSession`, deterministic summaries/action logs, and four presets
-(`Historical`, `HistoricalCounterClockwise`, `RandomOpen`, `WallFollowerLeft`).
-It has tests and a `cargo run --example lab` table. Slice 2 adds the browser
-`#lab` destination ("The Workshop"), the `LabSession` WASM ABI, per-board
+fault/arena scaffold implemented in slice 3; predictor/forecast/wager scaffold
+implemented in slice 4.** The Rust crate `crates/theseus-lab` exists with a
+restricted `View`, the `Brain` trait, `LabSession`, deterministic
+summaries/action logs, and four presets (`Historical`,
+`HistoricalCounterClockwise`, `RandomOpen`, `WallFollowerLeft`). It has tests
+and a `cargo run --example lab` table. Slice 2 adds the browser `#lab`
+destination ("The Workshop"), the `LabSession` WASM ABI, per-board
 Auto/Pause/Step/Restart controls, and the blueprint renderer. Slice 3 adds the
 fault primitives, lockstep `Arena`, outcomes, scoring, and the `#lab/pest`
-Pest Control screen. Custom knobs, separate Lab record storage, multi-mouse,
-variable-size mazes, temperament, and the predictor/betting layer are still not
-built.
+Pest Control screen. Slice 4 adds the committed linear predictor
+(`predict_odds` / `predictor_info`), the Forecast panel, a hidden run seed, and
+the fixed fake-points purse. Custom knobs, separate Lab record storage,
+multi-mouse, variable-size mazes, temperament, and probability calibration are
+still not built.
 
 This document captures the design direction for a second, clearly separated mode
 that extends Theseus from a preserved artifact into an interactive policy
@@ -116,9 +119,22 @@ ABI exposes the race and the aggregate counters. The browser `#lab/pest` screen
 OFF/5%/10%/20% intensity chips, Clean/Shared/Independent mode, Start/Pause, Step,
 Reset, Speed, and a maze dial. Everything that affects the run comes from Rust.
 
-Still deferred: temperament knobs, the corpus generator, the predictor/odds
-model, and any betting or prediction UI. Pest Control has no fake oracle and no
-storage.
+### Slice 4: predictor, forecast, and fake-points wager
+
+The predictor and forecast/wager scaffold is implemented. `theseus-lab` ships an
+offline corpus and a committed multinomial logistic regression (`pest-1`, 18
+features, four 18-coefficient vectors, 89.9% held-out top-1). The WASM ABI
+exposes `predict_odds` and `predictor_info`; the prediction never receives the
+run seed. The `#lab/pest` Forecast panel renders per-policy estimates, lets the
+visitor pick one winner, generates a fresh `u32` seed only at Start, hides it
+until the finish, and pays a fixed `+100` (winner or tied winner) or `+20`
+(pick solved but did not win) into the separate
+`theseus.lab.purse.v1` purse. Reset or a condition change during a paid run
+voids the wager; replaying the revealed seed is unwagered.
+
+Still deferred: temperament knobs, richer pick types (order, outcome, margin),
+probability calibration, and a browser-side calibration display. Pest Control
+now deliberately owns only the fake-points purse — never historical records.
 
 ## Policy model: base strategy × control knobs
 
@@ -237,8 +253,8 @@ doors as gates. Most ambitious piece — ship after arena and multi-mouse are so
 3. ~~Arena: N boards, lockstep race, fault schedules, outcomes, and counters.~~
    **Done in slice 3:** `theseus-lab` faults + `Arena`, the `Arena` WASM ABI,
    and the compressed `#lab/pest` Pest Control screen (not a full tournament
-   surface). Temperament, multi-mouse, and the predictor/betting layer remain
-   deferred.
+   surface). **Slice 4** adds the predictor ABI and forecast/wager strip;
+   temperament and calibration remain deferred.
 4. Multi-mouse world with explicit collision/goal rules.
 5. Variable-size grids, then portal-linked boards.
 

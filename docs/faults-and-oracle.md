@@ -1,11 +1,13 @@
 # Faults, temperament, and the oracle
 
-Status: **fault and arena scaffold implemented; predictor and betting
-deferred.** The deterministic fault primitives, lockstep `Arena`, outcome
-taxonomy, scoring, and the `#lab/pest` Pest Control screen now exist in
-`theseus-lab` and the browser. The oracle/predictor, temperament knobs, hidden
-seeds, and fake-point betting layer remain concept work. This does not change
-`lib.rs`, the historical Watch flow, or the current single-board Workshop.
+Status: **fault, arena, corpus/predictor, and fake-points prediction layer
+implemented; temperament and calibration remain deferred.** The deterministic
+fault primitives, lockstep `Arena`, outcome taxonomy, scoring, the `#lab/pest`
+Pest Control screen, the committed linear predictor, and the forecast/wager
+strip exist in `theseus-lab` and the browser. The predictor never receives the
+run seed; the seed is generated at Start and revealed only at finish. This does
+not change `lib.rs`, the historical Watch flow, or the current single-board
+Workshop.
 
 Working name for the mode: **Pest Control**.
 
@@ -186,21 +188,56 @@ them.
 
 ## Prediction and betting
 
-This is a prediction game, not gambling:
+Status: **implemented as a fake-points prediction game.** This is not gambling:
+there is no money, no real-world value, and no implication of wagering. The
+house is a quizmaster. Copy says "prediction" and "pick the winner"; never
+"betting for money."
 
-- **Fake points only.** No money, no real-world value, no implication of
-  wagering. The house is a quizmaster.
-- **Hidden information.** The fault seed is hidden until START, so the predictor
-  cannot simply know the answer.
-- **Bet types**: winner, finishing order, outcome category (`solved / looped /
-  exhausted`), or margin (exact steps or bumps).
-- **Persistence**: a separate `theseus.lab.*` namespace, never mixed with
-  historical records.
-- **Reveal**: the schedule and seed are shown after the run, so the result is
-  auditable and the visitor can replay it.
+- **Fake points only.** The purse lives in `localStorage` under
+  `theseus.lab.purse.v1` with `{ points, wins, plays }`, starting at 500. It is a
+  separate Lab namespace and is never merged with historical run records.
+- **Hidden information.** The predictor never receives the run seed. Odds are
+  computed from `(maze, mode, faults)` before Start; only then is a fresh `u32`
+  seed generated for a declared pick. The seed stays in memory and is not
+  rendered until all boards finish.
+- **Implemented pick type**: pick the winner of the four-policy table. Picking
+  one policy toggles it; picking the same policy again clears it.
+- **Fixed payout**: pick is the unique winner or among tied winners, `+100`;
+  pick solved but did not win, `+20`; otherwise `+0`. A table where every board
+  scores 0 has no winner, so no `+100` is paid.
+- **Reveal**: at finish the strip shows `Seed <n> · Winner: <policy> · +<payout>`
+  and a **Replay seed** button. Replaying uses the revealed seed with no wager,
+  so a known seed cannot be staked.
+- **Void rule**: Reset, or changing maze/mode/faults while a paid run is in
+  progress, voids the wager with no payout, announces "Wager voided," and clears
+  the in-memory seed. A settled run is guarded by a paid flag and cannot pay
+  twice.
+- **Locked picks**: Pick buttons are disabled while a run is active, including
+  while paused mid-run, so the stake cannot change after the seed exists.
 
-Without hidden information the deterministic engine makes every bet trivial.
+Without hidden information the deterministic engine makes every pick trivial.
 That is the single most important design constraint in this layer.
+
+### The committed model
+
+`theseus-lab` ships a multinomial logistic regression (`predict_odds` as a free
+function in the WASM ABI, `predictor_info` for metadata):
+
+- **Model**: linear, `pest-1`, 18 fixed features and four weight vectors of 18
+  coefficients (one per policy), followed by a softmax over the requested
+  policies.
+- **Features**: intercept; five-cell maze one-hot (`getty`, `trace`, `video1`,
+  `video2`, `video2a`); three-cell mode one-hot (`clean`, `shared`,
+  `independent`); nine fault intensities in canonical `FaultKind::ALL` order,
+  scaled to `min(intensity / 20, 1)`. Clean mode zeroes the fault block.
+- **Corpus**: 17,950 arena examples; **89.9% held-out top-1 accuracy**. The
+  model captures per-maze, per-mode, and per-intensity trends, not interactions
+  between faults.
+- **Honesty rule**: the seed is not an input. Two runs of the same condition
+  with different seeds are indistinguishable to the model.
+- **Calibration caveat**: percentages are model estimates, not calibrated
+  probabilities. The panel says "linear model · estimate, not a calibrated
+  probability." The simulator remains ground truth.
 
 ## Mode shape: Pest Control
 
@@ -244,8 +281,10 @@ in memory. The fully parameterized query-string form above remains future work.
 | Temperament knobs | to build |
 | Scoring and aggregate counters | **implemented** |
 | Pest Control fault-loadout and arena UI | **implemented** at `#lab/pest` |
-| Corpus generator and predictor | to build (deferred) |
-| Prediction/betting UI and storage | to build (deferred) |
+| Corpus generator and predictor | **implemented**: offline corpus, linear `pest-1` artifact, `predict_odds` / `predictor_info` WASM ABI |
+| Prediction/forecast UI | **implemented**: forecast strip, pick buttons, model hint, caveat |
+| Fake-points wager and purse | **implemented**: `+100` / `+20`, hidden seed, reveal, replay, void rule, `theseus.lab.purse.v1` |
+| Calibrated probabilities / temperament | to build |
 
 ## Phasing
 
@@ -255,8 +294,13 @@ in memory. The fully parameterized query-string form above remains future work.
    baseline, fairness caption.~~ **Done in Pest Control**, not the Workshop.
 3. ~~**Arena**: N policies, lockstep, outcomes, counters.~~ **Done.**
 4. **Temperament**: nervous / steady / bold dispositions. *Still to build.*
-5. **Corpus + predictor**: offline generation, small model, odds. *Deferred.*
-6. **Prediction/betting**: hidden seed, pre-run picks, fake points. *Deferred.*
+5. ~~**Corpus + predictor**: offline generation, small model, odds.~~
+   **Done:** linear `pest-1` model, 18 features, 4×18 weights, 89.9% held-out
+   top-1.
+6. ~~**Prediction/betting**: hidden seed, pre-run picks, fake points.~~
+   **Done in Pest Control:** forecast strip, winner pick, hidden seed at Start,
+   `+100`/`+20` fake-points purse, reveal, and replay. Calibration and richer
+   pick types remain.
 7. **Envelope faults**: solar flare and sustained instability as global,
    time-windowed multipliers. *The fault kinds and intensity envelope exist;
    the full UI treatment is part of the current loadout.*
@@ -271,9 +315,10 @@ in memory. The fully parameterized query-string form above remains future work.
 - Should a solar flare multiply all fault rates, or specifically the relay and
   sensor faults?
 - Does instability move the mouse, the partitions, or both?
-- How much hidden information does betting need before it is fun rather than
-  random?
-- Do we ship a predictor at all, or start with a hand-tuned lookup table?
+- How much hidden information does the prediction game need before it is fun
+  rather than random?
+- How should the linear predictor be calibrated, and should calibrated
+  probabilities replace raw softmax estimates in the panel?
 - How do faults interact with the known conditioned-relearning cycle? A fault
   may break a cycle or create one; the outcome taxonomy must capture both.
 - Naming and public copy. "Pest Control" is a working title; the public framing
