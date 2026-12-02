@@ -108,6 +108,7 @@ docs/
   corpus-notes.md        Architecture notes across the GitHub corpus
   sources/               Mirrored papers, film, articles, and scans
     SOURCES.md           Provenance, original URLs, checksums
+    transcripts/         Searchable Markdown transcriptions of the two PDFs
 vendor/
   TheseusSimProcessing/  Processing/Java 2D simulator (raigl) — best algorithm base
   TheseusSoftware/       HNF museum replica firmware (raigl) — behavioral reference

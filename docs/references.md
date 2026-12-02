@@ -41,10 +41,18 @@ No GitLab/Codeberg implementations found; ecosystem appears GitHub-only.
 
 - **Shannon, "Presentation of a Maze-Solving Machine"** (1951 Macy Conference, pub. 1952).
   PDF: https://cyberneticzoo.com/wp-content/uploads/2009/12/ShannonsMaze51.pdf
+  Local scan: `docs/sources/Shannon-1951-Presentation-of-a-Maze-Solving-Machine.pdf`;
+  searchable transcription:
+  `docs/sources/transcripts/shannon-1951-presentation-of-a-maze-solving-machine.md`.
   Key detail: ~75 relays; two relays per square storing last exit direction;
   exploration starts by rotating from the stored direction and skipping the
   entrance direction; goal mode follows memory directly; fallback to exploration
   after 24 moves without reaching the goal; no randomness.
+- **Popular Science, March 1952** — John Pfeiffer, "This Mouse Is Smarter Than
+  You Are." Local scan:
+  `docs/sources/Shannon-Maze-Popular-Science-Mar-1952.pdf`; searchable
+  transcription:
+  `docs/sources/transcripts/popular-science-1952-this-mouse-is-smarter-than-you-are.md`.
 - **Bell Labs film (1952)** — https://archive.org/details/1952-claude-shannon-theseus-bell-labs
   and https://www.youtube.com/watch?v=_9_AEVQ_p74
 - **MIT Technology Review, "Mighty mouse"** (2018) — https://www.technologyreview.com/2018/12/19/138508/mighty-mouse/

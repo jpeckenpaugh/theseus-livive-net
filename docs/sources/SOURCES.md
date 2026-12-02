@@ -20,6 +20,19 @@ Collected 2026-12-02.
 | `hnf-replica-of-theseus.html` | HNF museum page on its functional replica. | https://www.hnf.de/en/permanent-exhibition/exhibition-areas/everything-goes-digital/man-robots-living-with-artificial-intelligence-and-robotics/replica-of-theseus.html | — |
 | `historyof.ai-shannon.html` | Build log for the historyof.ai display replica. | https://historyof.ai/shannon/ | — |
 
+## Transcriptions
+
+Searchable Markdown transcriptions of the two PDFs are in
+`docs/sources/transcripts/`:
+
+- `shannon-1951-presentation-of-a-maze-solving-machine.md` — cover, contents,
+  and printed pages 173–180.
+- `popular-science-1952-this-mouse-is-smarter-than-you-are.md` — printed pages
+  99–101.
+
+These were produced with 300-dpi page renders, Tesseract OCR, and visual
+proofreading against the scans. See the folder README for details.
+
 ## Images (`docs/sources/images/`)
 
 Scans and photographs hosted by Cyberneticzoo, retrieved from Wayback snapshots:
