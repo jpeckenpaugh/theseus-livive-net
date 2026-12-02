@@ -114,6 +114,7 @@ vendor/
   TheseusSoftware/       HNF museum replica firmware (raigl) — behavioral reference
   mines-sm/              Single-file no_std Rust state machine — closest code template
   cc-livive-net/         Rust no_std state-machine + WASM reference architecture
+  chtbx-livive-net/      Chatterbox zero-shot voice-clone bench (audio demo)
 ```
 
 ## Submodules
@@ -128,6 +129,7 @@ git submodule update --init --recursive
 | `vendor/TheseusSoftware` | https://github.com/raigl/TheseusSoftware |
 | `vendor/mines-sm` | git@github.com:jpeckenpaugh/mines-sm.git |
 | `vendor/cc-livive-net` | git@github.com:jpeckenpaugh/cc-livive-net.git |
+| `vendor/chtbx-livive-net` | git@github.com:jpeckenpaugh/chtbx-livive-net.git |
 
 `vendor/mines-sm` (crate `mine-sm`) is the closest template for our core: a
 388-line, dependency-free `#![no_std]` state machine with a `u64` bitboard,
@@ -137,6 +139,11 @@ exhaustive test fixtures.
 `vendor/cc-livive-net` is an unrelated project (a deterministic 3x3 cube state
 machine) included as an architectural reference for scaling the same pattern to
 a Cargo workspace with a WASM front end. See `docs/corpus-notes.md`.
+
+`vendor/chtbx-livive-net` is the Chatterbox zero-shot voice-clone bench used for
+the Loombench narration: it clones voices from short reference clips, batch
+renders web audio, and serves the four-voice demo at
+<https://chtbx.livive.net/>.
 
 ## Design notes
 

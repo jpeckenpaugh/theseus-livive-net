@@ -10,3 +10,6 @@
 [submodule "vendor/mines-sm"]
 	path = vendor/mines-sm
 	url = git@github.com:jpeckenpaugh/mines-sm.git
+[submodule "vendor/chtbx-livive-net"]
+	path = vendor/chtbx-livive-net
+	url = git@github.com:jpeckenpaugh/chtbx-livive-net.git

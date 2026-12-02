@@ -105,6 +105,7 @@ corpus snapshot.
 | `herons-fountain` | 21 | Deterministic physics simulation; fixed-step/verification style |
 | `sm3` | 13 | SQLite SDLC state machine; governance only, not runtime |
 | `wasm-livive-net` | 52 | Portfolio-wide WASM audit/guide; deployment checklist |
+| `chtbx-livive-net` | 53 | Chatterbox zero-shot voice-clone bench; Loombench narration, web-audio batch rendering |
 | `app-livive-net` | 70 | WEFT/LOOM hypervisor spec; host/guest architecture |
 | `tiny-rs-livive-net` | 78 | Rust/WASM port discipline for a constrained runtime |
 
