@@ -57,9 +57,11 @@ See `docs/corpus-notes.md` for the reference-code lineage.
 
 `web/` is a static, viewport-filling game shell over `crates/theseus-wasm`.
 The flow is boot → title/attract → Watch/Play setup → run → pause → results,
-with Library and Settings as first-class destinations. The title screen runs a
-live autopilot attract loop. The rules stay in Rust; the JavaScript only draws
-state and drives the screen flow.
+with Library, About, and Settings as first-class destinations. The title screen
+runs a live autopilot attract loop inside a cabinet frame. Watch and Play use a
+live level select: each historical maze card previews the maze with the mouse
+moving through it. The rules stay in Rust; the JavaScript only draws state and
+drives the screen flow.
 
 ```sh
 ./scripts/build-wasm.sh     # rebuild web/pkg (wasm-bindgen 0.2.129)
@@ -69,14 +71,17 @@ state and drives the screen flow.
 The run view defaults to **X-ray**. Click a cell to place the mouse, click a wall
 to move the partition, right-click a cell to place the goal. Click a relay-memory
 cell to cycle its remembered direction (right-click to cycle back). The inspector
-holds Memory, Cutaway, Voice, and Info. The **Library** exposes 28 sourced cards
-across The Machine, The Strategy, The Record, The People, The Afterlife, and
-Objects & Media, with paging, related cards, a card rail, and deep links. Card
-links open in-app documents with a TOC, anchored sections, and Markdown/PDF
-downloads; original archival scans are available where they exist. The **Voice**
-tab plays a synthetic “Shannon reads Shannon” reconstruction of the 1951
-transcript, cloned from the Bell Labs film. Records of best learned/explore runs
-persist in `localStorage`.
+holds Memory, Cutaway, Voice, and Info. The **Library** exposes 28 sourced and
+illustrated cards across The Machine, The Strategy, The Record, The People, The
+Afterlife, and Objects & Media, with paging, related cards, a card rail, and
+deep links. Card links open in-app documents with a TOC, anchored sections, and
+Markdown/PDF downloads; original archival scans are available where they exist.
+Cards include a synthetic Shannon reading of the title, quote, and description,
+plus an auto-tour that advances through the collection at a chosen delay. The
+Bell Labs film card opens an in-cabinet YouTube player with chapter jumps. The **Voice** tab plays a
+longer synthetic “Shannon reads Shannon” reconstruction of the 1951 transcript,
+cloned from the Bell Labs film. Records of best learned/explore runs persist in
+`localStorage`.
 
 ### Deployment
 

@@ -1,8 +1,8 @@
 import init, { Session, preset_names } from "./pkg/theseus_wasm.js";
-import { Sound } from "./audio.js?v=2026-12-02.4";
-import { Records } from "./records.js?v=2026-12-02.4";
-import { installMenuNav, focusFirst } from "./input.js?v=2026-12-02.4";
-import { mountLibrary } from "./library.js?v=2026-12-02.4";
+import { Sound } from "./audio.js?v=2026-12-02.15";
+import { Records } from "./records.js?v=2026-12-02.15";
+import { installMenuNav, focusFirst } from "./input.js?v=2026-12-02.15";
+import { mountLibrary } from "./library.js?v=2026-12-02.15";
 
 const N = 5;
 const MARGIN = 45;
@@ -182,6 +182,7 @@ let currentPolicy = "historical";
 let currentTurn = "cw";
 let wasmReady = false;
 let mazeIds = [];
+let libraryController = null;
 let runStats = freshStats();
 
 function freshStats() {
@@ -219,6 +220,9 @@ function showScreen(name) {
   if (!screens[name]) return;
 
   if (name !== "title") stopAttract();
+  if (state.screen === "library" && name !== "library") {
+    libraryController?.suspend?.();
+  }
 
   state.screen = name;
   for (const [key, section] of Object.entries(screens)) {
@@ -239,6 +243,11 @@ function showScreen(name) {
   }
   if (name === "play-setup") {
     updateMazeSelection();
+  }
+  if (name === "watch-setup" || name === "play-setup") {
+    startMazePreviews();
+  } else {
+    stopMazePreviews();
   }
   if (name === "library") {
     mountLibraryScreen();
@@ -280,7 +289,11 @@ function goBack() {
     else pauseRun();
     return;
   }
-  if (screen === "library" || screen === "settings" || screen === "results") {
+  if (screen === "library" && libraryController?.back?.()) {
+    sfx("click");
+    return;
+  }
+  if (screen === "library" || screen === "settings" || screen === "results" || screen === "about") {
     sfx("click");
     showScreen("title");
     return;
@@ -360,7 +373,9 @@ async function mountLibraryScreen() {
   if (!root) return;
   root.innerHTML = "";
   try {
-    await mountLibrary(root, { onClose: () => showScreen("title") });
+    libraryController = await mountLibrary(root, {
+      onClose: () => showScreen("title"),
+    });
   } catch (error) {
     console.error(error);
     root.innerHTML =
@@ -374,7 +389,46 @@ function metaFor(id) {
   return MAZE_META[id] || { name: id, note: "Historical maze layout." };
 }
 
+let previewRaf = null;
+let previewLast = 0;
+const previewEntries = new Map();
+
+function clearMazePreviews() {
+  stopMazePreviews();
+  for (const entry of previewEntries.values()) {
+    try {
+      entry.session.free();
+    } catch {
+      /* already gone */
+    }
+  }
+  previewEntries.clear();
+}
+
+function ensureMazePreview(id) {
+  let entry = previewEntries.get(id);
+  if (entry) return entry;
+  const session = Session.from_preset(id, 0, 24);
+  session.set_turn_clockwise(true);
+  session.set_random_seed(RANDOM_SEED);
+  for (let i = 0; i < 2; i += 1) session.step_autopilot();
+  entry = {
+    id,
+    session,
+    elements: [],
+    trail: [session.position()],
+    moveFrom: session.position(),
+    moveTo: session.position(),
+    moveStart: 0,
+    stepAt: 0,
+    solvedAt: 0,
+  };
+  previewEntries.set(id, entry);
+  return entry;
+}
+
 function buildMazeCards() {
+  clearMazePreviews();
   const targets = [
     [watchCards, "watch"],
     [playCards, "play"],
@@ -389,17 +443,264 @@ function buildMazeCards() {
       card.className = "maze-card";
       card.dataset.maze = id;
       card.setAttribute("aria-pressed", String(id === state.maze));
+      card.setAttribute(
+        "aria-label",
+        `Select ${meta.name}. ${meta.note} ${id}.`,
+      );
       card.innerHTML = `
-        <span class="maze-index">${String(index + 1).padStart(2, "0")}</span>
-        <span class="maze-name">${meta.name}</span>
-        <span class="maze-key">${id}</span>
-        <span class="maze-note">${meta.note}</span>`;
+        <span class="maze-preview">
+          <canvas class="maze-preview-canvas" width="360" height="210" aria-hidden="true"></canvas>
+          <span class="maze-index">${String(index + 1).padStart(2, "0")}</span>
+          <span class="maze-live"><i aria-hidden="true"></i>LIVE</span>
+          <span class="maze-selected" aria-hidden="true">SELECTED</span>
+        </span>
+        <span class="maze-copy">
+          <span class="maze-name">${meta.name}</span>
+          <span class="maze-key">${id}</span>
+          <span class="maze-note">${meta.note}</span>
+        </span>`;
+      const canvas = card.querySelector(".maze-preview-canvas");
+      const entry = ensureMazePreview(id);
+      entry.elements.push({
+        canvas,
+        ctx: canvas.getContext("2d"),
+      });
       card.addEventListener("click", () => {
         selectMaze(id);
         sfx("select");
       });
       container.append(card);
     });
+  }
+  updateMazeSelection();
+  if (state.screen === "watch-setup" || state.screen === "play-setup") {
+    startMazePreviews();
+  }
+}
+
+function isPreviewScreen() {
+  return state.screen === "watch-setup" || state.screen === "play-setup";
+}
+
+function startMazePreviews() {
+  stopMazePreviews();
+  if (!wasmReady || previewEntries.size === 0 || !isPreviewScreen()) return;
+  if (settings.reducedMotion) {
+    for (const entry of previewEntries.values()) {
+      for (const item of entry.elements) {
+        if (item.canvas.offsetParent !== null) {
+          drawMazePreview(item.ctx, entry, performance.now());
+        }
+      }
+    }
+    return;
+  }
+  previewLast = performance.now();
+  previewRaf = requestAnimationFrame(mazePreviewFrame);
+}
+
+function stopMazePreviews() {
+  if (previewRaf !== null) {
+    cancelAnimationFrame(previewRaf);
+    previewRaf = null;
+  }
+}
+
+function resetMazePreview(entry, now) {
+  try {
+    entry.session.restart();
+  } catch {
+    /* session was freed */
+  }
+  entry.trail = [entry.session.position()];
+  entry.moveFrom = entry.session.position();
+  entry.moveTo = entry.session.position();
+  entry.moveStart = 0;
+  entry.stepAt = now + 250;
+  entry.solvedAt = 0;
+}
+
+function mazePreviewFrame(now) {
+  previewRaf = null;
+  if (!isPreviewScreen()) return;
+  const delta = previewLast ? Math.min(100, now - previewLast) : 0;
+  previewLast = now;
+
+  for (const entry of previewEntries.values()) {
+    const session = entry.session;
+    if (session.status() === 1) {
+      if (!entry.solvedAt) entry.solvedAt = now;
+      if (now - entry.solvedAt > 1350) resetMazePreview(entry, now);
+    } else if (now >= entry.stepAt) {
+      entry.stepAt = now + 410;
+      entry.moveFrom = entry.moveTo;
+      const before = session.position();
+      session.step_autopilot();
+      const after = session.position();
+      entry.moveTo = after;
+      entry.moveStart = now;
+      if (after !== before) {
+        entry.trail.push(after);
+        if (entry.trail.length > 40) entry.trail.shift();
+      }
+    }
+    for (const item of entry.elements) {
+      if (item.canvas.offsetParent !== null) {
+        drawMazePreview(item.ctx, entry, now);
+      }
+    }
+  }
+
+  if (delta >= 0) previewRaf = requestAnimationFrame(mazePreviewFrame);
+}
+
+function previewCellPoint(index, x0, y0, cell) {
+  return {
+    x: x0 + (index % N) * cell + cell / 2,
+    y: y0 + Math.floor(index / N) * cell + cell / 2,
+  };
+}
+
+function drawMazePreview(g, entry, now) {
+  const w = 360;
+  const h = 210;
+  const size = 184;
+  const cell = size / N;
+  const x0 = (w - size) / 2;
+  const y0 = (h - size) / 2;
+  const session = entry.session;
+
+  g.clearRect(0, 0, w, h);
+
+  const bg = g.createRadialGradient(w / 2, h / 2, 18, w / 2, h / 2, w * 0.7);
+  bg.addColorStop(0, "#121a1a");
+  bg.addColorStop(1, "#080b0b");
+  g.fillStyle = bg;
+  g.fillRect(0, 0, w, h);
+
+  g.strokeStyle = "rgba(116,224,230,0.06)";
+  g.lineWidth = 1;
+  for (let i = 0; i <= N; i += 1) {
+    g.beginPath();
+    g.moveTo(x0 + i * cell, y0);
+    g.lineTo(x0 + i * cell, y0 + size);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(x0, y0 + i * cell);
+    g.lineTo(x0 + size, y0 + i * cell);
+    g.stroke();
+  }
+
+  // Faint trail of visited squares.
+  if (entry.trail.length > 1) {
+    g.strokeStyle = "rgba(116,224,230,0.2)";
+    g.lineWidth = 2;
+    g.beginPath();
+    entry.trail.forEach((index, i) => {
+      const p = previewCellPoint(index, x0, y0, cell);
+      if (i === 0) g.moveTo(p.x, p.y);
+      else g.lineTo(p.x, p.y);
+    });
+    g.stroke();
+  }
+
+  for (let i = 0; i < 25; i += 1) {
+    const p = previewCellPoint(i, x0, y0, cell);
+    const active = i === session.position();
+    g.fillStyle = active
+      ? "rgba(116,224,230,0.13)"
+      : "rgba(116,224,230,0.025)";
+    g.beginPath();
+    g.arc(p.x, p.y, cell * 0.13, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  // A subdued memory layer.
+  for (let i = 0; i < 25; i += 1) {
+    const p = previewCellPoint(i, x0, y0, cell);
+    drawMemoryArrow(
+      g,
+      p.x,
+      p.y,
+      session.memory_at(i),
+      cell * 0.18,
+      "rgba(157,140,255,0.28)",
+    );
+  }
+
+  const goalIndex = session.goal();
+  const gp = previewCellPoint(goalIndex, x0, y0, cell);
+  const glow = g.createRadialGradient(gp.x, gp.y, 1, gp.x, gp.y, cell * 0.6);
+  glow.addColorStop(0, "rgba(243,201,105,0.55)");
+  glow.addColorStop(1, "rgba(243,201,105,0)");
+  g.fillStyle = glow;
+  g.beginPath();
+  g.arc(gp.x, gp.y, cell * 0.6, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = "#f3c969";
+  g.lineWidth = 2;
+  g.beginPath();
+  g.arc(gp.x, gp.y, cell * 0.2, 0, Math.PI * 2);
+  g.stroke();
+
+  g.strokeStyle = "#c9a96a";
+  g.lineWidth = 2.6;
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  for (let i = 0; i < 25; i += 1) {
+    const p = previewCellPoint(i, x0, y0, cell);
+    const px = p.x - cell / 2;
+    const py = p.y - cell / 2;
+    const walls = session.cell_walls(i);
+    g.beginPath();
+    if (walls & 1) {
+      g.moveTo(px, py);
+      g.lineTo(px + cell, py);
+    }
+    if (walls & 8) {
+      g.moveTo(px, py);
+      g.lineTo(px, py + cell);
+    }
+    if (Math.floor(i / N) === N - 1 && walls & 4) {
+      g.moveTo(px, py + cell);
+      g.lineTo(px + cell, py + cell);
+    }
+    if (i % N === N - 1 && walls & 2) {
+      g.moveTo(px + cell, py);
+      g.lineTo(px + cell, py + cell);
+    }
+    g.stroke();
+  }
+
+  const from = previewCellPoint(entry.moveFrom, x0, y0, cell);
+  const to = previewCellPoint(entry.moveTo, x0, y0, cell);
+  const moveT = entry.moveStart
+    ? Math.min(1, Math.max(0, (now - entry.moveStart) / 260))
+    : 1;
+  const mx = from.x + (to.x - from.x) * moveT;
+  const my = from.y + (to.y - from.y) * moveT;
+  g.save();
+  g.translate(mx, my);
+  g.rotate(headingAngle(session.heading()));
+  g.shadowColor = "rgba(116,224,230,0.9)";
+  g.shadowBlur = 10;
+  g.fillStyle = "#74e0e6";
+  g.beginPath();
+  g.moveTo(cell * 0.3, 0);
+  g.lineTo(-cell * 0.2, cell * 0.2);
+  g.lineTo(-cell * 0.1, 0);
+  g.lineTo(-cell * 0.2, -cell * 0.2);
+  g.closePath();
+  g.fill();
+  g.shadowBlur = 0;
+  g.restore();
+
+  if (session.status() === 1) {
+    g.strokeStyle = "rgba(243,201,105,0.85)";
+    g.lineWidth = 3;
+    g.beginPath();
+    g.arc(gp.x, gp.y, cell * 0.36, 0, Math.PI * 2);
+    g.stroke();
   }
 }
 

@@ -30,6 +30,20 @@ This writes `web/library/docs/<id>.html`, the exact `.md` download, a generated
 `.pdf`, copied original scans under `web/library/downloads/`, and
 `web/data/documents.json` with the TOC and file sizes.
 
+### Rebuild the card voice clips
+
+The card voice clips read each card’s title, quote, and description. They are
+rendered offline with the Chatterbox voice-clone bench, using a ten-second
+reference extracted from the Bell Labs film:
+
+```sh
+/path/to/chtbx-livive-net/.venv/bin/python scripts/build_card_voice.py
+```
+
+This writes `web/library/audio/quotes/<card-id>.mp3` and adds a `voice` object
+to each card in `web/data/library.json`. The static site only plays the
+pre-rendered clips; it does not run the model in the browser.
+
 ## Deploy
 
 `web/` is published as a GitHub Pages artifact by
@@ -53,10 +67,11 @@ BOOT → TITLE/ATTRACT → WATCH or PLAY setup → RUN → PAUSE → RESULTS
 ```
 
 - **Boot** — short relay/carriage/reed/WASM check.
-- **Title** — a live autopilot attract loop, records line, and four choices:
-  Watch, Play, Library, Settings.
-- **Watch** — choose one of the five historical mazes and either the historical
-  autopilot or the random walker.
+- **Title** — a live autopilot attract loop, records line, and five choices:
+  Watch, Play, Library, About, Settings.
+- **Watch** — a live level select: five historical mazes, each with an animated
+  in-card preview of the maze and mouse, plus the historical autopilot or the
+  random walker.
 - **Play** — choose a maze and drive the sandbox yourself: place the mouse,
   move partitions, set the goal, edit relay memory.
 - **Run** — the simulator. X-ray is the default: the floor fades to reveal the
@@ -64,11 +79,19 @@ BOOT → TITLE/ATTRACT → WATCH or PLAY setup → RUN → PAUSE → RESULTS
   strip. The inspector tabs hold Memory, Cutaway, Voice, and Info.
 - **Pause** — Resume, Restart, Finish run, Library, Settings, Return to title.
 - **Results** — steps, moves, bumps, goal entries, replay/next maze/library.
-- **Library** — 28 sourced cards across The Machine, The Strategy, The Record,
-  The People, The Afterlife, and Objects & Media. Search and section filters.
-  Card readers have prev/next paging through the current filtered view,
-  `←`/`→` keys, swipe, a bottom rail of cards in view, related cards, and
-  deep links (`#library/<card-id>`).
+- **Library** — a cabinet mode, not an overlay: 28 sourced and illustrated cards
+  across The Machine, The Strategy, The Record, The People, The Afterlife, and
+  Objects & Media, including document scans, source diagrams, film frames, and
+  credited images. Search and section filters. Card readers have prev/next
+  paging through the current filtered view, `←`/`→` keys, swipe, a bottom rail
+  of cards in view, related cards, and deep links (`#library/<card-id>`). Each
+  card has a synthetic Shannon reading of its title, quote, and description;
+  **Play all cards** auto-advances through the collection after a selectable
+  pause. Escape/Back walks the stack:
+  film/document → card → collection → title.
+- **Film view** — the Bell Labs film card opens a 16:9 YouTube player inside the
+  cabinet, with chapter jumps and YouTube/Archive.org fallbacks. Deep link:
+  `#library/film/<card-id>/<seconds>`.
 - **Document reader** — “Read the apparatus notes” and “Read the full
   transcript” now open in-app documents with a TOC, anchored entry, and a
   download menu: raw Markdown, a generated reading PDF, and the original
@@ -95,11 +118,12 @@ BOOT → TITLE/ATTRACT → WATCH or PLAY setup → RUN → PAUSE → RESULTS
 | File | Role |
 |---|---|
 | `app.js` | boot, router, attract loop, run lifecycle, drawing, simulation UI |
-| `library.js` | searchable source-card library, reader, document reader |
-| `data/library.json` | 28 library cards and 6 sections |
+| `library.js` | source-card library, reader, film player, document reader |
+| `data/library.json` | 28 cards, 6 sections, images, voice/film metadata |
 | `data/documents.json` | document metadata, TOCs, download paths, sizes |
 | `library/docs/` | generated HTML, Markdown, and reading PDFs |
 | `library/downloads/` | original archival PDF scans |
+| `library/audio/quotes/` | pre-rendered synthetic card voice clips |
 | `audio.js` | WebAudio SFX, bell, optional music beds, persisted prefs |
 | `records.js` | best learned/explore runs, solved mazes, `localStorage` |
 | `input.js` | keyboard and gamepad menu focus |

@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0d0c0a" />
     <title>Theseus — Shannon's Maze Mouse</title>
-    <link rel="stylesheet" href="./style.css?v=2026-12-02.4" />
-    <link rel="stylesheet" href="./library.css?v=2026-12-02.4" />
+    <link rel="stylesheet" href="./style.css?v=2026-12-02.15" />
+    <link rel="stylesheet" href="./library.css?v=2026-12-02.15" />
   </head>
   <body class="xray">
     <div class="fx-scanlines" aria-hidden="true"></div>
@@ -27,6 +27,11 @@
 
       <!-- ── TITLE / ATTRACT ──────────────────────────────── -->
       <section class="screen screen-title" data-screen="title" aria-label="Theseus" hidden>
+        <div class="cabinet-marquee">
+          <span>LIVIVE.NET STUDIOS</span>
+          <strong>THESEUS</strong>
+          <span>RELAY EDITION</span>
+        </div>
         <div class="title-grid">
           <div class="title-copy">
             <span class="eyebrow">Bell Labs · 1950</span>
@@ -42,6 +47,9 @@
               </button>
               <button type="button" class="menu-btn" data-nav="library">
                 <span>LIBRARY</span><span class="menu-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="menu-btn" data-nav="about">
+                <span>ABOUT</span><span class="menu-arrow" aria-hidden="true">→</span>
               </button>
               <button type="button" class="menu-btn" data-nav="settings">
                 <span>SETTINGS</span><span class="menu-arrow" aria-hidden="true">→</span>
@@ -63,6 +71,10 @@
             <div class="attract-foot">historical autopilot · preset video1</div>
           </div>
         </div>
+        <div class="cabinet-deck">
+          <span class="deck-start">INSERT COIN · PRESS START</span>
+          <span class="deck-keys">↑↓ SELECT · ENTER START · ESC BACK</span>
+        </div>
       </section>
 
       <!-- ── WATCH SETUP ──────────────────────────────────── -->
@@ -70,8 +82,8 @@
         <header class="screen-head">
           <button type="button" class="ghost-btn" data-back>← Back</button>
           <div class="screen-title-group">
-            <span class="eyebrow">Watch</span>
-            <h2>Choose a maze</h2>
+            <span class="eyebrow">Watch · Level select</span>
+            <h2>Select a maze</h2>
           </div>
           <span class="head-spacer"></span>
         </header>
@@ -80,20 +92,23 @@
           <div class="maze-cards" id="watch-maze-cards"></div>
 
           <fieldset class="policy-choice">
-            <legend>Policy</legend>
-            <label class="radio-row">
-              <input type="radio" name="watch-policy" value="historical" checked />
-              <span>Historical autopilot</span>
-            </label>
-            <label class="radio-row">
-              <input type="radio" name="watch-policy" value="random" />
-              <span>Random walker</span>
-            </label>
+            <legend>Run mode</legend>
+            <div class="policy-options">
+              <label class="radio-row">
+                <input type="radio" name="watch-policy" value="historical" checked />
+                <span>Historical autopilot</span>
+              </label>
+              <label class="radio-row">
+                <input type="radio" name="watch-policy" value="random" />
+                <span>Random walker</span>
+              </label>
+            </div>
           </fieldset>
 
           <div class="setup-actions">
             <button type="button" class="big-btn" id="watch-start">START WATCH</button>
           </div>
+          <p class="setup-hint">← → SELECT · ENTER START · ESC BACK</p>
         </div>
       </section>
 
@@ -102,8 +117,8 @@
         <header class="screen-head">
           <button type="button" class="ghost-btn" data-back>← Back</button>
           <div class="screen-title-group">
-            <span class="eyebrow">Play</span>
-            <h2>Choose a maze</h2>
+            <span class="eyebrow">Play · Level select</span>
+            <h2>Select a maze</h2>
           </div>
           <span class="head-spacer"></span>
         </header>
@@ -119,6 +134,7 @@
           <div class="setup-actions">
             <button type="button" class="big-btn" id="play-start">START PLAY</button>
           </div>
+          <p class="setup-hint">← → SELECT · ENTER START · ESC BACK</p>
         </div>
       </section>
 
@@ -338,6 +354,50 @@
         </div>
       </section>
 
+      <!-- ── ABOUT ───────────────────────────────────────── -->
+      <section class="screen screen-about" data-screen="about" aria-label="About Theseus" hidden>
+        <header class="screen-head">
+          <button type="button" class="ghost-btn" data-back>← Back</button>
+          <div class="screen-title-group">
+            <span class="eyebrow">Console</span>
+            <h2>About</h2>
+          </div>
+          <span class="head-spacer"></span>
+        </header>
+        <div class="about-body">
+          <div class="about-card">
+            <span class="eyebrow">Bell Labs · 1950</span>
+            <h2 class="about-title">A machine that learns by trial and error.</h2>
+            <p>
+              Theseus is a reconstruction of Claude Shannon's relay-memory maze mouse:
+              a passive bar-magnet mouse on a 5×5 aluminum maze, steered by an
+              electromagnet carriage and a bank of telephone relays underneath the floor.
+            </p>
+            <p>
+              The simulation core is Rust compiled to WebAssembly. The historical
+              autopilot, the relay memory, the 24-move timeout, and the X-ray carriage
+              are modeled from Shannon's 1951 Macy Conference talk, the 1952 Bell Labs
+              film, the Popular Science article, the Electrical Engineering description,
+              the MIT Museum object, and the HNF replica.
+            </p>
+            <p class="about-small">
+              The “Shannon reads Shannon” voice is synthetic, cloned from a short sample
+              in the Bell Labs film. It is not an actual recording. Library documents are
+              generated from the project's Markdown sources and are available as
+              Markdown, reading PDFs, and original archival scans where applicable.
+            </p>
+            <div class="about-actions">
+              <button type="button" class="menu-btn" data-nav="library">
+                <span>OPEN LIBRARY</span><span class="menu-arrow" aria-hidden="true">→</span>
+              </button>
+              <a class="about-link" href="https://github.com/jpeckenpaugh/theseus-livive-net" target="_blank" rel="noopener noreferrer">
+                SOURCE ON GITHUB ↗
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- ── SETTINGS ─────────────────────────────────────── -->
       <section class="screen screen-settings" data-screen="settings" aria-label="Settings" hidden>
         <header class="screen-head">
@@ -393,6 +453,6 @@
       </section>
     </div>
 
-    <script type="module" src="./app.js?v=2026-12-02.4"></script>
+    <script type="module" src="./app.js?v=2026-12-02.15"></script>
   </body>
 </html>

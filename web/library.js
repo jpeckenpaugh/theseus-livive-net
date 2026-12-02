@@ -70,6 +70,13 @@ function plural(count, singular, pluralForm) {
   return `${count} ${count === 1 ? singular : pluralForm}`;
 }
 
+function formatDuration(seconds) {
+  const total = Math.max(0, Math.round(Number(seconds) || 0));
+  const minutes = Math.floor(total / 60);
+  const rest = total % 60;
+  return `${minutes}:${String(rest).padStart(2, "0")}`;
+}
+
 function buildStateView({ title, message, onClose, onRetry, loading = false }) {
   const library = el("div", "library");
   library.setAttribute("role", "region");
@@ -164,7 +171,9 @@ function buildCard(card, sectionTitle, onOpen) {
   (card.tags || []).slice(0, 3).forEach((tag) => {
     tags.append(el("span", "lib-card-tag", tag));
   });
-  if (card.audio) {
+  if (card.voice?.audio) {
+    tags.append(el("span", "lib-card-tag lib-card-tag--audio", "voice"));
+  } else if (card.audio) {
     tags.append(el("span", "lib-card-tag lib-card-tag--audio", "audio"));
   }
   foot.append(tags);
@@ -478,6 +487,17 @@ function buildLibrary(data, onClose, { signal, documents = [] } = {}) {
         anchor: parts.length ? decodePart(parts.join("/")) : null,
       };
     }
+    if (rest.startsWith("film/")) {
+      const parts = rest.slice(5).split("/");
+      const id = decodePart(parts.shift() || "");
+      if (!id) return null;
+      const time = Number(parts.shift() || 0);
+      return {
+        type: "film",
+        id,
+        time: Number.isFinite(time) && time > 0 ? Math.floor(time) : 0,
+      };
+    }
     if (!rest) return null;
     return { type: "card", id: decodePart(rest.split("/")[0]) };
   }
@@ -511,6 +531,17 @@ function buildLibrary(data, onClose, { signal, documents = [] } = {}) {
     }
   }
 
+  function setFilmHash(cardId, time, replace) {
+    try {
+      const base = `#library/film/${encodeURIComponent(cardId)}`;
+      const hash = time > 0 ? `${base}/${Math.floor(time)}` : base;
+      if (replace) history.replaceState({ libraryFilm: cardId, time }, "", hash);
+      else history.pushState({ libraryFilm: cardId, time }, "", hash);
+    } catch {
+      /* file:// or restricted history */
+    }
+  }
+
   function filterLabel() {
     if (state.query.trim()) return `“${state.query.trim()}”`;
     if (state.activeSection !== "all") {
@@ -537,10 +568,86 @@ function buildLibrary(data, onClose, { signal, documents = [] } = {}) {
   let docEyebrow = null;
   let docDownloadMenu = null;
   let docContext = null;
+  let filmView = null;
+  let filmStage = null;
+  let filmTitle = null;
+  let filmEyebrow = null;
+  let filmChapters = null;
+  let filmContext = null;
+  let filmFrame = null;
+  let filmYoutubeLink = null;
+  let filmArchiveLink = null;
+  let voiceAudio = null;
+  let tourButton = null;
+  let tourDelaySelect = null;
+  const tour = { active: false, timer: null, delay: 1800 };
+
+  function updateTourUi() {
+    if (!tourButton) return;
+    tourButton.textContent = tour.active ? "Stop auto tour" : "Play all cards";
+    tourButton.setAttribute("aria-pressed", String(tour.active));
+    tourButton.classList.toggle("is-active", tour.active);
+  }
+
+  function stopVoice() {
+    if (!voiceAudio) return;
+    voiceAudio.pause();
+  }
+
+  function stopTour({ resetAudio = true } = {}) {
+    tour.active = false;
+    if (tour.timer) {
+      window.clearTimeout(tour.timer);
+      tour.timer = null;
+    }
+    if (resetAudio) {
+      stopVoice();
+      if (voiceAudio) voiceAudio.currentTime = 0;
+    }
+    updateTourUi();
+  }
+
+  function playVoice() {
+    if (!voiceAudio || !reader) return;
+    const card = cardById.get(reader.ids[reader.index]);
+    if (!card?.voice?.audio) return;
+    const started = voiceAudio.play();
+    if (started?.catch) {
+      started.catch(() => {
+        if (tour.active) stopTour({ resetAudio: false });
+      });
+    }
+  }
+
+  function startTour() {
+    if (!reader) return;
+    tour.active = true;
+    updateTourUi();
+    const card = cardById.get(reader.ids[reader.index]);
+    if (!card?.voice?.audio) {
+      goToIndex(reader.index + 1, { keepTour: true });
+      return;
+    }
+    playVoice();
+  }
+
+  function handleVoiceEnded() {
+    if (!tour.active || !reader) return;
+    if (tour.timer) window.clearTimeout(tour.timer);
+    tour.timer = window.setTimeout(() => {
+      tour.timer = null;
+      if (!tour.active || !reader) return;
+      if (reader.index >= reader.ids.length - 1) {
+        stopTour({ resetAudio: false });
+        return;
+      }
+      goToIndex(reader.index + 1, { keepTour: true });
+    }, tour.delay);
+  }
 
   function createDialog() {
     const modal = document.createElement("dialog");
-    modal.className = "lib-dialog lib-reader-dialog";
+    modal.className = "lib-dialog lib-reader-dialog lib-card-view";
     modal.setAttribute("aria-labelledby", "lib-detail-title");
 
     const shell = el("div", "lib-reader");
@@ -641,10 +748,17 @@ function buildLibrary(data, onClose, { signal, documents = [] } = {}) {
     });
 
     modal.addEventListener("close", () => {
+      stopTour();
       const focusTarget =
         lastTrigger?.isConnected ? lastTrigger : library.querySelector(".lib-title");
       focusTarget?.focus?.({ preventScroll: true });
     });
+
+    voiceAudio = document.createElement("audio");
+    voiceAudio.className = "lib-voice-audio";
+    voiceAudio.controls = true;
+    voiceAudio.preload = "none";
+    voiceAudio.addEventListener("ended", handleVoiceEnded);
 
     library.append(modal);
     dialog = modal;
@@ -667,6 +781,7 @@ function buildLibrary(data, onClose, { signal, documents = [] } = {}) {
     for (const audio of dialog.querySelectorAll("audio")) {
       audio.pause();
     }
+    stopVoice();
 
     const sectionTitle = sectionLabelFor(card);
     readerSection.textContent = sectionTitle;
@@ -698,6 +813,9 @@ function buildLibrary(data, onClose, { signal, documents = [] } = {}) {
       image.alt = card.imageAlt || "";
       image.decoding = "async";
       figure.append(image);
+      if (card.imageCredit) {
+        figure.append(el("figcaption", "lib-detail-credit", card.imageCredit));
+      }
       article.append(figure);
     }
 
@@ -712,12 +830,91 @@ function buildLibrary(data, onClose, { signal, documents = [] } = {}) {
     title.tabIndex = -1;
     copy.append(title);
 
+    if (card.video?.youtube) {
+      const watch = el("button", "lib-detail-watch");
+      watch.type = "button";
+      const icon = el("span", "lib-detail-watch-icon", "▶");
+      icon.setAttribute("aria-hidden", "true");
+      const label = el("span", "lib-detail-watch-label", "Watch the 1952 film");
+      const meta = el(
+        "span",
+        "lib-detail-watch-meta",
+        `${card.video.chapters?.length || 0} chapters · 5 min`
+      );
+      watch.append(icon, label, meta);
+      watch.addEventListener("click", () => openFilm(card));
+      copy.append(watch);
+    }
+
     if (card.quote) {
       copy.append(el("blockquote", "lib-detail-quote", `“${card.quote}”`));
     }
 
     if (card.body) {
       copy.append(el("p", "lib-detail-text", card.body));
+    }
+
+    if (card.voice?.audio) {
+      const voice = el("section", "lib-detail-voice");
+      voice.setAttribute("aria-label", "Synthetic voice reading");
+      const head = el("div", "lib-voice-head");
+      head.append(el("span", "lib-detail-label", "Hear this card"));
+      const badges = el("span", "lib-voice-badges");
+      badges.append(el("span", "lib-audio-badge", "Synthetic"));
+      badges.append(
+        el("span", "lib-voice-duration", formatDuration(card.voice.duration))
+      );
+      head.append(badges);
+
+      voiceAudio.src = card.voice.audio;
+      voiceAudio.setAttribute(
+        "aria-label",
+        `Synthetic voice reading: ${card.title}`
+      );
+      voiceAudio.currentTime = 0;
+
+      const tourBar = el("div", "lib-tour-bar");
+      tourButton = el("button", "lib-tour-toggle");
+      tourButton.type = "button";
+      tourButton.addEventListener("click", () => {
+        if (tour.active) stopTour();
+        else startTour();
+      });
+      updateTourUi();
+
+      const delayLabel = el("label", "lib-tour-delay");
+      delayLabel.append(el("span", "", "Pause"));
+      tourDelaySelect = document.createElement("select");
+      [
+        [1000, "1 sec"],
+        [1800, "2 sec"],
+        [3000, "3 sec"],
+        [5000, "5 sec"],
+      ].forEach(([value, label]) => {
+        const option = document.createElement("option");
+        option.value = String(value);
+        option.textContent = label;
+        option.selected = value === tour.delay;
+        tourDelaySelect.append(option);
+      });
+      tourDelaySelect.setAttribute("aria-label", "Pause between cards");
+      tourDelaySelect.addEventListener("change", () => {
+        tour.delay = Number(tourDelaySelect.value) || 1800;
+      });
+      delayLabel.append(tourDelaySelect);
+      tourBar.append(tourButton, delayLabel);
+
+      voice.append(
+        head,
+        voiceAudio,
+        el(
+          "p",
+          "lib-audio-note",
+          "Synthetic reconstruction of Shannon's voice, cloned from the 1952 Bell Labs film. Reads the card title, quote, and description. Not a recording of these words."
+        ),
+        tourBar
+      );
+      copy.append(voice);
     }
 
     const source = el("div", "lib-detail-source");
@@ -877,12 +1074,23 @@ function buildLibrary(data, onClose, { signal, documents = [] } = {}) {
 
     readerLive.textContent = `Card ${reader.index + 1} of ${reader.ids.length}: ${card.title}`;
     title.focus({ preventScroll: true });
+
+    if (tour.active) {
+      if (card.voice?.audio) {
+        requestAnimationFrame(playVoice);
+      } else if (reader.index < reader.ids.length - 1) {
+        requestAnimationFrame(() => goToIndex(reader.index + 1, { keepTour: true }));
+      } else {
+        stopTour({ resetAudio: false });
+      }
+    }
   }
 
-  function goToIndex(index) {
+  function goToIndex(index, { keepTour = false } = {}) {
     if (!reader) return;
     if (index < 0 || index >= reader.ids.length) return;
     if (index === reader.index) return;
+    if (!keepTour) stopTour();
     reader.index = index;
     const id = reader.ids[index];
     renderReader();
@@ -905,6 +1113,7 @@ function buildLibrary(data, onClose, { signal, documents = [] } = {}) {
   }
 
   function openDetail(card, trigger, sectionTitle, options = {}) {
+    stopTour();
     const ids = state.visibleCards.map((item) => item.id);
     let index = ids.indexOf(card.id);
     if (index < 0) {
@@ -914,9 +1123,12 @@ function buildLibrary(data, onClose, { signal, documents = [] } = {}) {
     reader = { ids, index };
     lastTrigger = trigger || null;
     if (!dialog) createDialog();
+    library.classList.add("is-card");
+    header.inert = true;
+    scroll.inert = true;
     renderReader();
     if (!dialog.open) {
-      dialog.showModal();
+      dialog.show();
       setHash(card.id, options.history === false);
     } else {
       setHash(card.id, true);
@@ -925,8 +1137,12 @@ function buildLibrary(data, onClose, { signal, documents = [] } = {}) {
 
   function closeDetail({ history: updateHistory = true } = {}) {
     if (!dialog) return;
+    stopTour();
     if (updateHistory) setHash(null, true);
     if (dialog.open) dialog.close();
+    library.classList.remove("is-card");
+    header.inert = false;
+    scroll.inert = false;
     reader = null;
   }
 
@@ -1067,10 +1283,12 @@ function buildLibrary(data, onClose, { signal, documents = [] } = {}) {
   async function openDocument(docId, anchor, cardId, options = {}) {
     const doc = docsById.get(docId);
     if (!doc) return;
+    stopTour();
 
     if (dialog?.open) {
       dialog.close();
       reader = null;
+      library.classList.remove("is-card");
     }
     if (!docView) buildDocView();
 
@@ -1131,6 +1349,7 @@ function buildLibrary(data, onClose, { signal, documents = [] } = {}) {
     }
     docView.hidden = true;
     library.classList.remove("is-doc");
+    library.classList.remove("is-card");
     header.inert = false;
     scroll.inert = false;
     const cardId = docContext?.cardId;
@@ -1142,20 +1361,230 @@ function buildLibrary(data, onClose, { signal, documents = [] } = {}) {
     }
   }
 
+  function buildFilmView() {
+    const view = el("div", "lib-film-view");
+    view.hidden = true;
+    view.setAttribute("role", "region");
+    view.setAttribute("aria-label", "Bell Labs film player");
+
+    const bar = el("header", "lib-film-bar");
+    const back = el("button", "lib-film-back", "← Back");
+    back.type = "button";
+    back.addEventListener("click", () => closeFilm());
+
+    const head = el("div", "lib-film-head");
+    const eyebrow = el("span", "lib-film-eyebrow", "Bell Labs · 1952 · film");
+    const title = el("h2", "lib-film-title");
+    head.append(eyebrow, title);
+
+    const actions = el("div", "lib-film-actions");
+    const youtube = el("a", "lib-film-external", "YouTube ↗");
+    youtube.target = "_blank";
+    youtube.rel = "noopener noreferrer";
+    const archive = el("a", "lib-film-external", "Archive.org ↗");
+    archive.target = "_blank";
+    archive.rel = "noopener noreferrer";
+    actions.append(youtube, archive);
+    bar.append(back, head, actions);
+
+    const body = el("div", "lib-film-body");
+    const stage = el("div", "lib-film-stage");
+    const chapters = el("div", "lib-film-chapters");
+    chapters.setAttribute("role", "group");
+    chapters.setAttribute("aria-label", "Film chapters");
+    const note = el("p", "lib-film-note");
+    note.append(
+      document.createTextNode(
+        "Streamed from YouTube’s privacy-enhanced player. The film is also available at "
+      )
+    );
+    const archiveLink = el("a", "", "Archive.org");
+    archiveLink.href = "https://archive.org/details/1952-claude-shannon-theseus-bell-labs";
+    archiveLink.target = "_blank";
+    archiveLink.rel = "noopener noreferrer";
+    note.append(archiveLink, document.createTextNode("."));
+    body.append(stage, chapters, note);
+    view.append(bar, body);
+    library.append(view);
+
+    filmView = view;
+    filmStage = stage;
+    filmTitle = title;
+    filmEyebrow = eyebrow;
+    filmChapters = chapters;
+    filmYoutubeLink = youtube;
+    filmArchiveLink = archive;
+    filmView.back = back;
+  }
+
+  function filmChapterForTime(video, time) {
+    const chapters = video.chapters || [];
+    let active = chapters[0] || null;
+    for (const chapter of chapters) {
+      if (chapter.t <= time) active = chapter;
+    }
+    return active;
+  }
+
+  function renderFilmChapters(card, time) {
+    if (!filmChapters) return;
+    filmChapters.replaceChildren();
+    const chapters = card.video?.chapters || [];
+    const active = filmChapterForTime(card.video || {}, time);
+    chapters.forEach((chapter) => {
+      const button = el(
+        "button",
+        `lib-film-chapter${active === chapter ? " is-active" : ""}`,
+        chapter.label
+      );
+      button.type = "button";
+      button.setAttribute("aria-pressed", String(active === chapter));
+      button.addEventListener("click", () => loadFilm(card, chapter.t, true));
+      filmChapters.append(button);
+    });
+    filmChapters.hidden = chapters.length === 0;
+  }
+
+  function loadFilm(card, time = 0, updateHash = false) {
+    if (!card?.video?.youtube || !filmStage) return;
+    const video = card.video;
+    const url = new URL(
+      `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.youtube)}`
+    );
+    url.searchParams.set("autoplay", "1");
+    url.searchParams.set("rel", "0");
+    url.searchParams.set("modestbranding", "1");
+    url.searchParams.set("playsinline", "1");
+    if (time > 0) url.searchParams.set("start", String(Math.floor(time)));
+
+    const frame = document.createElement("iframe");
+    frame.src = url.href;
+    frame.title = video.title || `${card.title} — film`;
+    frame.allow =
+      "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+    frame.loading = "eager";
+    filmStage.replaceChildren(frame);
+    filmFrame = frame;
+    filmEyebrow.textContent = "Bell Labs · 1952 · film";
+    filmTitle.textContent = video.title || card.title;
+
+    if (filmYoutubeLink) {
+      filmYoutubeLink.href = `https://www.youtube.com/watch?v=${encodeURIComponent(
+        video.youtube
+      )}${time > 0 ? `&t=${Math.floor(time)}s` : ""}`;
+    }
+    if (filmArchiveLink) filmArchiveLink.href = video.archive || filmArchiveLink.href;
+
+    renderFilmChapters(card, time);
+    if (updateHash) setFilmHash(card.id, time, true);
+  }
+
+  function openFilm(card, time = 0, options = {}) {
+    if (!card?.video?.youtube) return;
+    stopTour();
+    if (dialog?.open) {
+      dialog.close();
+      reader = null;
+      library.classList.remove("is-card");
+    }
+    if (docView && !docView.hidden) {
+      docView.hidden = true;
+      library.classList.remove("is-doc");
+      docContext = null;
+    }
+    if (!filmView) buildFilmView();
+
+    filmContext = { card, cardId: card.id };
+    library.classList.add("is-film");
+    filmView.hidden = false;
+    header.inert = true;
+    scroll.inert = true;
+    filmView.back.textContent = "← Back to card";
+    loadFilm(card, Math.max(0, Number(time) || 0));
+    setFilmHash(card.id, Math.max(0, Math.floor(Number(time) || 0)), options.history === false);
+    requestAnimationFrame(() => {
+      filmView?.back?.focus({ preventScroll: true });
+    });
+  }
+
+  function closeFilm({ history: updateHistory = true, reopenCard = true } = {}) {
+    if (!filmView) return;
+    const cardId = filmContext?.cardId;
+    if (filmFrame) {
+      filmFrame.src = "about:blank";
+      filmFrame.remove();
+      filmFrame = null;
+    }
+    filmStage?.replaceChildren();
+    filmView.hidden = true;
+    library.classList.remove("is-film");
+    header.inert = false;
+    scroll.inert = false;
+    filmContext = null;
+
+    if (updateHistory) {
+      if (cardId) setHash(cardId, true);
+      else setHash(null, true);
+    }
+    if (reopenCard && cardId && cardById.has(cardId)) {
+      openDetail(cardById.get(cardId), null, null, { history: false });
+    }
+  }
+
   function onPopState() {
     const route = parseRoute();
+    if (route?.type === "film") {
+      closeDocument({ history: false, reopenCard: false });
+      closeDetail({ history: false });
+      const card = cardById.get(route.id);
+      if (card?.video?.youtube) {
+        openFilm(card, route.time, { history: false });
+      }
+      return;
+    }
     if (route?.type === "doc") {
+      closeFilm({ history: false, reopenCard: false });
+      closeDocument({ history: false, reopenCard: false });
       openDocument(route.id, route.anchor, null, { history: false });
       return;
     }
     if (route?.type === "card") {
+      closeFilm({ history: false, reopenCard: false });
       closeDocument({ history: false, reopenCard: false });
       const card = cardById.get(route.id);
       if (card) openDetail(card, null, null, { history: false });
       return;
     }
+    closeFilm({ history: false, reopenCard: false });
     closeDocument({ history: false, reopenCard: false });
     closeDetail({ history: false });
+  }
+
+  function suspend() {
+    stopTour();
+    if (filmFrame) {
+      filmFrame.src = "about:blank";
+      filmFrame.remove();
+      filmFrame = null;
+    }
+  }
+
+  function libraryBack() {
+    if (filmView && !filmView.hidden) {
+      closeFilm();
+      return true;
+    }
+    if (docView && !docView.hidden) {
+      closeDocument();
+      return true;
+    }
+    if (dialog?.open) {
+      closeDetail();
+      return true;
+    }
+    return false;
   }
 
   applyFilters();
@@ -1173,6 +1602,15 @@ function buildLibrary(data, onClose, { signal, documents = [] } = {}) {
         });
       }
     });
+  } else if (initialRoute?.type === "film") {
+    const initialCard = cardById.get(initialRoute.id);
+    if (initialCard?.video?.youtube) {
+      requestAnimationFrame(() => {
+        if (library.isConnected) {
+          openFilm(initialCard, initialRoute.time, { history: false });
+        }
+      });
+    }
   } else if (initialRoute?.type === "card") {
     const initialCard = cardById.get(initialRoute.id);
     if (initialCard) {
@@ -1184,7 +1622,7 @@ function buildLibrary(data, onClose, { signal, documents = [] } = {}) {
     }
   }
 
-  return library;
+  return { element: library, back: libraryBack, suspend };
 }
 
 /**
@@ -1232,14 +1670,17 @@ export async function mountLibrary(root, { onClose } = {}) {
     if (!data || !Array.isArray(data.sections) || !Array.isArray(data.cards)) {
       throw new Error("The library catalogue is malformed.");
     }
-    root.replaceChildren(
-      buildLibrary(data, onClose, { signal: controller.signal, documents })
-    );
+    const built = buildLibrary(data, onClose, {
+      signal: controller.signal,
+      documents,
+    });
+    root.replaceChildren(built.element);
     requestAnimationFrame(() => {
       if (root.isConnected && mountTokens.get(root) === token) {
         root.querySelector(".lib-title")?.focus({ preventScroll: true });
       }
     });
+    return { back: built.back, suspend: built.suspend };
   } catch (error) {
     if (mountTokens.get(root) !== token) return;
     console.error("[Theseus library]", error);
@@ -1251,5 +1692,6 @@ export async function mountLibrary(root, { onClose } = {}) {
         onRetry: () => mountLibrary(root, { onClose }),
       })
     );
+    return { back: () => false, suspend: () => {} };
   }
 }

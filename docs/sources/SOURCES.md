@@ -56,6 +56,24 @@ Scans and photographs hosted by Cyberneticzoo, retrieved from Wayback snapshots:
 - `51ShannonMazep1-x640.jpg`, `ShannonMaze2p1-x640.jpg` — 1951 paper figures.
 - `Shannon-Berkeley-MazeV1-Notes-1951-p1o2a-x640.jpg`, `...-p2o2a-x640.jpg` — Shannon's handwritten 1951 notes.
 
+Additional web-library visuals under `web/library/`:
+
+- `hnf-replica.jpg` — HNF replica photograph, from the HNF museum page above.
+- `betty-shannon-theseus.jpg` — Theseus with its lid open at the MIT Museum.
+  Photo by Nickknack00, CC BY 4.0, Wikimedia Commons:
+  <https://commons.wikimedia.org/wiki/File:Theseus_(1950),_Betty_and_Claude_Shannon,_MIT_Museum.jpg>
+- `modern-simulators.jpg` — screenshot of the rupello/theseus 3D browser demo:
+  https://rupello.github.io/theseus/
+- `rust-wasm.jpg` — screenshot of this demo's title screen.
+- `full-transcript.jpg` — screenshot of the in-app 1951 transcript reader.
+- `strategy-*.jpg` — diagrams redrawn from Shannon's 1951 Macy transcript.
+- `macy-talk.jpg`, `macy-circle.jpg`, `figure-eight.jpg` — crops from the
+  mirrored 1951 Macy conference scan.
+- `bell-labs-film-still.jpg`, `bell-labs-relays.jpg` — frames from the mirrored
+  1952 Bell Labs film.
+- `popular-science.jpg` — crop from the mirrored Popular Science scan.
+- `synthetic-voice.jpg` — waveform generated from the synthetic voice track.
+
 ## Other references (not mirrored to disk)
 
 - Shannon Collected Papers: https://archive.org/details/claude-shannon-collected-papers
