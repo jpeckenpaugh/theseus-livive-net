@@ -1,8 +1,8 @@
 import init, { Session, preset_names } from "./pkg/theseus_wasm.js";
-import { Sound } from "./audio.js";
-import { Records } from "./records.js";
-import { installMenuNav, focusFirst } from "./input.js";
-import { mountLibrary } from "./library.js";
+import { Sound } from "./audio.js?v=2026-12-02.2";
+import { Records } from "./records.js?v=2026-12-02.2";
+import { installMenuNav, focusFirst } from "./input.js?v=2026-12-02.2";
+import { mountLibrary } from "./library.js?v=2026-12-02.2";
 
 const N = 5;
 const MARGIN = 45;
@@ -2319,7 +2319,8 @@ async function bootSequence() {
   }
 
   if (!wasmOk && !settings.reducedMotion) await wait(1100);
-  showScreen("title");
+  if (location.hash.startsWith("#library/")) showScreen("library");
+  else showScreen("title");
 }
 
 function afterWasmReady() {
@@ -2370,6 +2371,12 @@ function afterWasmReady() {
 }
 
 /* ── go ──────────────────────────────────────────────────── */
+
+window.addEventListener("hashchange", () => {
+  if (location.hash.startsWith("#library/") && state.screen !== "library") {
+    showScreen("library");
+  }
+});
 
 applyChrome();
 bootSequence().catch((error) => {

@@ -71,9 +71,10 @@ to move the partition, right-click a cell to place the goal. Click a relay-memor
 cell to cycle its remembered direction (right-click to cycle back). The inspector
 holds Memory, Cutaway, Voice, and Info. The **Library** exposes 28 sourced cards
 across The Machine, The Strategy, The Record, The People, The Afterlife, and
-Objects & Media. The **Voice** tab plays a synthetic “Shannon reads Shannon”
-reconstruction of the 1951 transcript, cloned from the Bell Labs film. Records
-of best learned/explore runs persist in `localStorage`.
+Objects & Media, with paging, related cards, a card rail, and deep links. The
+**Voice** tab plays a synthetic “Shannon reads Shannon” reconstruction of the
+1951 transcript, cloned from the Bell Labs film. Records of best learned/explore
+runs persist in `localStorage`.
 
 ### Deployment
 

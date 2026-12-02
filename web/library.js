@@ -174,11 +174,12 @@ function buildCard(card, sectionTitle, onOpen) {
   return button;
 }
 
-function buildLibrary(data, onClose) {
+function buildLibrary(data, onClose, { signal } = {}) {
   const sections = data.sections;
   const cards = data.cards;
   const sectionTitleById = new Map(sections.map((section) => [section.id, section.title]));
   const knownSections = new Set(sectionTitleById.keys());
+  const cardById = new Map(cards.map((card) => [card.id, card]));
 
   const library = el("div", "library");
   library.setAttribute("role", "region");
@@ -262,6 +263,7 @@ function buildLibrary(data, onClose) {
     empty,
     emptyTitle,
     emptyMessage,
+    visibleCards: [],
   };
 
   const selectSection = (id) => {
@@ -376,6 +378,7 @@ function buildLibrary(data, onClose) {
   function applyFilters() {
     const query = normalize(state.query);
     let visible = 0;
+    state.visibleCards = [];
 
     state.sectionEntries.forEach((entry) => {
       let inSection = 0;
@@ -387,7 +390,10 @@ function buildLibrary(data, onClose) {
         const searchMatch = !query || card.searchText.includes(query);
         const show = sectionMatch && searchMatch;
         element.hidden = !show;
-        if (show) inSection += 1;
+        if (show) {
+          inSection += 1;
+          state.visibleCards.push(card);
+        }
       });
       entry.element.hidden = inSection === 0;
       entry.countEl.textContent = plural(inSection, "card", "cards");
@@ -423,20 +429,224 @@ function buildLibrary(data, onClose) {
     applyFilters();
   });
 
-  let dialog = null;
+  const sectionLabelFor = (card) =>
+    sectionTitleById.get(card.section) || "Archive";
 
-  function openDetail(card, trigger, sectionTitle) {
-    if (dialog) {
-      dialog.close();
-      dialog.remove();
-      dialog = null;
+  function relatedFor(card, limit = 3) {
+    const relatedTags = new Set(card.related || []);
+    const tags = new Set(card.tags || []);
+    return cards
+      .filter((candidate) => candidate.id !== card.id)
+      .map((candidate) => {
+        let score = 0;
+        for (const tag of candidate.related || []) {
+          if (relatedTags.has(tag)) score += 3;
+        }
+        for (const tag of candidate.tags || []) {
+          if (tags.has(tag)) score += 1;
+        }
+        if (candidate.section === card.section) score += 1;
+        return { candidate, score };
+      })
+      .filter((entry) => entry.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit)
+      .map((entry) => entry.candidate);
+  }
+
+  function hashCardId() {
+    const match = window.location.hash.match(/^#library\/(.+)$/);
+    if (!match) return null;
+    try {
+      return decodeURIComponent(match[1]);
+    } catch {
+      return match[1];
+    }
+  }
+
+  function setHash(cardId, replace) {
+    try {
+      if (cardId) {
+        const hash = `#library/${encodeURIComponent(cardId)}`;
+        if (replace) history.replaceState({ libraryCard: cardId }, "", hash);
+        else history.pushState({ libraryCard: cardId }, "", hash);
+      } else if (window.location.hash.startsWith("#library/")) {
+        history.replaceState(
+          null,
+          "",
+          window.location.pathname + window.location.search
+        );
+      }
+    } catch {
+      /* file:// or restricted history */
+    }
+  }
+
+  function filterLabel() {
+    if (state.query.trim()) return `“${state.query.trim()}”`;
+    if (state.activeSection !== "all") {
+      return sectionTitleById.get(state.activeSection) || "Section";
+    }
+    return "All cards";
+  }
+
+  let dialog = null;
+  let reader = null;
+  let readerBody = null;
+  let readerSection = null;
+  let readerCount = null;
+  let readerPrev = null;
+  let readerNext = null;
+  let readerLive = null;
+  let readerRail = null;
+  let readerRailLabel = null;
+  let lastTrigger = null;
+
+  function createDialog() {
+    const modal = document.createElement("dialog");
+    modal.className = "lib-dialog lib-reader-dialog";
+    modal.setAttribute("aria-labelledby", "lib-detail-title");
+
+    const shell = el("div", "lib-reader");
+    const bar = el("header", "lib-reader-bar");
+    const context = el("div", "lib-reader-context");
+    const sectionLabel = el("span", "lib-reader-section");
+    const countLabel = el("span", "lib-reader-count");
+    context.append(sectionLabel, countLabel);
+
+    const actions = el("div", "lib-reader-actions");
+    const previous = el("button", "lib-reader-nav lib-reader-prev", "←");
+    const next = el("button", "lib-reader-nav lib-reader-next", "→");
+    const close = el("button", "lib-reader-close", "×");
+    previous.type = "button";
+    next.type = "button";
+    close.type = "button";
+    previous.setAttribute("aria-label", "Previous card");
+    next.setAttribute("aria-label", "Next card");
+    close.setAttribute("aria-label", "Close this card");
+    previous.addEventListener("click", () => goDelta(-1));
+    next.addEventListener("click", () => goDelta(1));
+    close.addEventListener("click", () => closeDetail());
+    actions.append(previous, next, close);
+    bar.append(context, actions);
+
+    const live = el("div", "lib-reader-live");
+    live.setAttribute("role", "status");
+    live.setAttribute("aria-live", "polite");
+
+    const body = el("div", "lib-reader-body");
+
+    const footer = el("footer", "lib-reader-footer");
+    const railLabel = el("span", "lib-reader-rail-label", "In this view");
+    const rail = el("div", "lib-reader-rail");
+    rail.setAttribute("role", "list");
+    rail.setAttribute("aria-label", "Cards in this view");
+    footer.append(railLabel, rail);
+
+    shell.append(bar, live, body, footer);
+    modal.append(shell);
+
+    modal.addEventListener("click", (event) => {
+      if (event.target === modal) closeDetail();
+    });
+    modal.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      closeDetail();
+    });
+    modal.addEventListener("keydown", (event) => {
+      // The shell also listens for Escape on document. Keep reader keys local.
+      event.stopPropagation();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeDetail();
+        return;
+      }
+      if (
+        event.target.closest(
+          'audio, video, input, textarea, select, [contenteditable="true"]'
+        )
+      ) {
+        return;
+      }
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        goDelta(-1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        goDelta(1);
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        goToIndex(0);
+      } else if (event.key === "End") {
+        event.preventDefault();
+        goToIndex(reader ? reader.ids.length - 1 : 0);
+      }
+    });
+
+    let swipe = null;
+    modal.addEventListener("pointerdown", (event) => {
+      if (
+        event.target.closest(
+          "audio, video, .lib-reader-bar, .lib-reader-footer"
+        )
+      ) {
+        return;
+      }
+      swipe = { x: event.clientX, y: event.clientY };
+    });
+    modal.addEventListener("pointerup", (event) => {
+      if (!swipe) return;
+      const dx = event.clientX - swipe.x;
+      const dy = event.clientY - swipe.y;
+      swipe = null;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        goDelta(dx > 0 ? -1 : 1);
+      }
+    });
+
+    modal.addEventListener("close", () => {
+      const focusTarget =
+        lastTrigger?.isConnected ? lastTrigger : library.querySelector(".lib-title");
+      focusTarget?.focus?.({ preventScroll: true });
+    });
+
+    library.append(modal);
+    dialog = modal;
+    readerBody = body;
+    readerSection = sectionLabel;
+    readerCount = countLabel;
+    readerPrev = previous;
+    readerNext = next;
+    readerLive = live;
+    readerRail = rail;
+    readerRailLabel = railLabel;
+  }
+
+  function renderReader() {
+    if (!reader || !dialog) return;
+    const id = reader.ids[reader.index];
+    const card = cardById.get(id);
+    if (!card) return;
+
+    for (const audio of dialog.querySelectorAll("audio")) {
+      audio.pause();
     }
 
-    const modal = document.createElement("dialog");
-    modal.className = card.image
-      ? "lib-dialog"
-      : "lib-dialog lib-dialog--no-media";
-    modal.setAttribute("aria-labelledby", "lib-detail-title");
+    const sectionTitle = sectionLabelFor(card);
+    readerSection.textContent = sectionTitle;
+    readerCount.textContent = `${reader.index + 1} of ${reader.ids.length}`;
+    readerRailLabel.textContent = `In this view · ${filterLabel()}`;
+
+    const previousId = reader.ids[reader.index - 1];
+    const nextId = reader.ids[reader.index + 1];
+    readerPrev.disabled = !previousId;
+    readerNext.disabled = !nextId;
+    readerPrev.title = previousId
+      ? `Previous: ${cardById.get(previousId)?.title || "card"}`
+      : "First card";
+    readerNext.title = nextId
+      ? `Next: ${cardById.get(nextId)?.title || "card"}`
+      : "Last card";
 
     const article = el(
       "article",
@@ -456,26 +666,18 @@ function buildLibrary(data, onClose) {
     }
 
     const copy = el("div", "lib-detail-copy");
-    const close = el("button", "lib-dialog-close", "×");
-    close.type = "button";
-    close.setAttribute("aria-label", "Close this card");
-    close.addEventListener("click", () => modal.close());
-    copy.append(close);
-
     const meta = el("div", "lib-detail-meta");
     meta.append(kindBadge(card.kind));
-    meta.append(
-      el("span", "lib-detail-section", sectionTitle || sectionTitleById.get(card.section) || "Archive")
-    );
+    meta.append(el("span", "lib-detail-section", sectionTitle));
     copy.append(meta);
 
     const title = el("h2", "lib-detail-title", card.title);
     title.id = "lib-detail-title";
+    title.tabIndex = -1;
     copy.append(title);
 
     if (card.quote) {
-      const quote = el("blockquote", "lib-detail-quote", `“${card.quote}”`);
-      copy.append(quote);
+      copy.append(el("blockquote", "lib-detail-quote", `“${card.quote}”`));
     }
 
     if (card.body) {
@@ -510,7 +712,10 @@ function buildLibrary(data, onClose) {
       audio.controls = true;
       audio.preload = "none";
       audio.src = card.audio;
-      audio.setAttribute("aria-label", "Synthetic voice reading of Shannon's 1951 talk");
+      audio.setAttribute(
+        "aria-label",
+        "Synthetic voice reading of Shannon's 1951 talk"
+      );
       audioBlock.append(
         audioHead,
         audio,
@@ -542,29 +747,166 @@ function buildLibrary(data, onClose) {
       copy.append(links);
     }
 
+    const related = relatedFor(card);
+    if (related.length) {
+      const block = el("section", "lib-reader-related");
+      const head = el("div", "lib-reader-related-head");
+      head.append(el("span", "lib-detail-label", "Related"));
+      head.append(el("span", "lib-reader-related-hint", "More from the archive"));
+      const grid = el("div", "lib-related-grid");
+      related.forEach((candidate) => {
+        const button = el("button", "lib-related-card");
+        button.type = "button";
+        button.append(
+          el(
+            "span",
+            "lib-related-source",
+            `${kindLabel(candidate.kind)} · ${compactSource(candidate.source)}`
+          )
+        );
+        button.append(el("span", "lib-related-title", candidate.title));
+        button.addEventListener("click", () => goTo(candidate.id));
+        grid.append(button);
+      });
+      block.append(head, grid);
+      copy.append(block);
+    }
+
+    if (reader.index === reader.ids.length - 1 && state.activeSection !== "all") {
+      const currentSectionIndex = sections.findIndex(
+        (section) => section.id === card.section
+      );
+      const nextSection = sections
+        .slice(currentSectionIndex + 1)
+        .find((section) => cards.some((item) => item.section === section.id));
+      if (nextSection) {
+        const button = el(
+          "button",
+          "lib-reader-section-next",
+          `Continue to ${nextSection.title} →`
+        );
+        button.type = "button";
+        button.addEventListener("click", () => {
+          closeDetail();
+          selectSection(nextSection.id);
+        });
+        copy.append(button);
+      }
+    }
+
     article.append(copy);
-    modal.append(article);
+    readerBody.replaceChildren(article);
+    readerBody.scrollTop = 0;
 
-    modal.addEventListener("click", (event) => {
-      if (event.target === modal) modal.close();
+    readerRail.replaceChildren();
+    reader.ids.forEach((cardId, index) => {
+      const item = cardById.get(cardId);
+      if (!item) return;
+      const button = el(
+        "button",
+        `lib-rail-item${index === reader.index ? " is-active" : ""}`
+      );
+      button.type = "button";
+      button.dataset.cardId = cardId;
+      button.setAttribute(
+        "aria-label",
+        `Card ${index + 1}: ${item.title}`
+      );
+      if (index === reader.index) button.setAttribute("aria-current", "true");
+      button.append(
+        el("span", "lib-rail-num", String(index + 1).padStart(2, "0")),
+        el("span", "lib-rail-title", item.title)
+      );
+      button.addEventListener("click", () => goTo(cardId));
+      readerRail.append(button);
     });
-    // The shell also listens for Escape on document. Keep modal keys local so
-    // closing a card does not also navigate back to the title screen.
-    modal.addEventListener("keydown", (event) => {
-      event.stopPropagation();
-    });
-    modal.addEventListener("close", () => {
-      modal.remove();
-      if (dialog === modal) dialog = null;
-      if (trigger?.isConnected) trigger.focus();
+    requestAnimationFrame(() => {
+      readerRail
+        .querySelector(".is-active")
+        ?.scrollIntoView({ block: "nearest", inline: "center" });
     });
 
-    library.append(modal);
-    dialog = modal;
-    modal.showModal();
+    readerLive.textContent = `Card ${reader.index + 1} of ${reader.ids.length}: ${card.title}`;
+    title.focus({ preventScroll: true });
+  }
+
+  function goToIndex(index) {
+    if (!reader) return;
+    if (index < 0 || index >= reader.ids.length) return;
+    if (index === reader.index) return;
+    reader.index = index;
+    const id = reader.ids[index];
+    renderReader();
+    setHash(id, true);
+  }
+
+  function goDelta(delta) {
+    if (!reader) return;
+    goToIndex(reader.index + delta);
+  }
+
+  function goTo(cardId) {
+    if (!reader) return;
+    let index = reader.ids.indexOf(cardId);
+    if (index < 0) {
+      reader.ids.splice(reader.index + 1, 0, cardId);
+      index = reader.index + 1;
+    }
+    goToIndex(index);
+  }
+
+  function openDetail(card, trigger, sectionTitle, options = {}) {
+    const ids = state.visibleCards.map((item) => item.id);
+    let index = ids.indexOf(card.id);
+    if (index < 0) {
+      ids.unshift(card.id);
+      index = 0;
+    }
+    reader = { ids, index };
+    lastTrigger = trigger || null;
+    if (!dialog) createDialog();
+    renderReader();
+    if (!dialog.open) {
+      dialog.showModal();
+      setHash(card.id, options.history === false);
+    } else {
+      setHash(card.id, true);
+    }
+  }
+
+  function closeDetail({ history: updateHistory = true } = {}) {
+    if (!dialog) return;
+    if (updateHistory) setHash(null, true);
+    if (dialog.open) dialog.close();
+    reader = null;
+  }
+
+  function onPopState() {
+    if (!dialog?.open) return;
+    const id = hashCardId();
+    if (!id || !cardById.has(id)) {
+      closeDetail({ history: false });
+      return;
+    }
+    goTo(id);
   }
 
   applyFilters();
+
+  if (signal) {
+    window.addEventListener("popstate", onPopState, { signal });
+  }
+
+  const initialCardId = hashCardId();
+  const initialCard = initialCardId ? cardById.get(initialCardId) : null;
+  if (initialCard) {
+    requestAnimationFrame(() => {
+      if (library.isConnected) {
+        openDetail(initialCard, null, null, { history: false });
+      }
+    });
+  }
+
   return library;
 }
 
@@ -580,7 +922,10 @@ export async function mountLibrary(root, { onClose } = {}) {
     throw new TypeError("mountLibrary(root, options): root must be an element");
   }
 
-  const token = {};
+  const previous = mountTokens.get(root);
+  previous?.controller?.abort();
+  const controller = new AbortController();
+  const token = { controller };
   mountTokens.set(root, token);
   root.classList.add("library-host");
   root.replaceChildren(
@@ -602,7 +947,7 @@ export async function mountLibrary(root, { onClose } = {}) {
     if (!data || !Array.isArray(data.sections) || !Array.isArray(data.cards)) {
       throw new Error("The library catalogue is malformed.");
     }
-    root.replaceChildren(buildLibrary(data, onClose));
+    root.replaceChildren(buildLibrary(data, onClose, { signal: controller.signal }));
     requestAnimationFrame(() => {
       if (root.isConnected && mountTokens.get(root) === token) {
         root.querySelector(".lib-title")?.focus({ preventScroll: true });

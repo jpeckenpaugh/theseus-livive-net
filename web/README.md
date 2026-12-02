@@ -53,6 +53,9 @@ BOOT → TITLE/ATTRACT → WATCH or PLAY setup → RUN → PAUSE → RESULTS
 - **Results** — steps, moves, bumps, goal entries, replay/next maze/library.
 - **Library** — 28 sourced cards across The Machine, The Strategy, The Record,
   The People, The Afterlife, and Objects & Media. Search and section filters.
+  Card readers have prev/next paging through the current filtered view,
+  `←`/`→` keys, swipe, a bottom rail of cards in view, related cards, and
+  deep links (`#library/<card-id>`).
 - **Settings** — SFX, music, CRT effect, reduced motion. Preferences persist.
 
 ## Interaction
