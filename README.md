@@ -71,6 +71,19 @@ cell to cycle its remembered direction (right-click to cycle back). The policy
 selector switches between the historical autopilot and a deterministic random
 baseline.
 
+### Deployment
+
+GitHub Pages branch sources only support `/` or `/docs`, so this repo publishes
+`web/` with `.github/workflows/pages.yml` instead. In **Settings → Pages**, set
+**Source** to **GitHub Actions**. The workflow uploads `web/` on every push to
+`main`; `web/CNAME` keeps the custom domain `theseus.livive.net`.
+
+DNS should be:
+
+```text
+theseus.livive.net  CNAME  jpeckenpaugh.github.io
+```
+
 ## Policy comparison
 
 ```sh

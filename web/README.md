@@ -16,6 +16,14 @@ cargo install wasm-bindgen-cli --version 0.2.129   # if not already installed
 The generated files land in `web/pkg/` and are committed so the demo works
 without a Rust toolchain.
 
+## Deploy
+
+`web/` is published as a GitHub Pages artifact by
+`.github/workflows/pages.yml`. In the repository settings, set **Pages → Source**
+to **GitHub Actions**. The committed `web/pkg` is uploaded as-is; no Rust
+toolchain is needed in CI. `web/CNAME` points the site at
+`theseus.livive.net`.
+
 ## Run
 
 ```sh
