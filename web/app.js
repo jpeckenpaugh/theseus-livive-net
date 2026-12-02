@@ -1,8 +1,8 @@
 import init, { Session, preset_names } from "./pkg/theseus_wasm.js";
-import { Sound } from "./audio.js?v=2026-12-02.3";
-import { Records } from "./records.js?v=2026-12-02.3";
-import { installMenuNav, focusFirst } from "./input.js?v=2026-12-02.3";
-import { mountLibrary } from "./library.js?v=2026-12-02.3";
+import { Sound } from "./audio.js?v=2026-12-02.4";
+import { Records } from "./records.js?v=2026-12-02.4";
+import { installMenuNav, focusFirst } from "./input.js?v=2026-12-02.4";
+import { mountLibrary } from "./library.js?v=2026-12-02.4";
 
 const N = 5;
 const MARGIN = 45;

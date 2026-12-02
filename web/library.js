@@ -1080,6 +1080,8 @@ function buildLibrary(data, onClose, { signal, documents = [] } = {}) {
     };
     library.classList.add("is-doc");
     docView.hidden = false;
+    header.inert = true;
+    scroll.inert = true;
     const back = docView.querySelector(".lib-doc-back");
     if (back) {
       back.textContent = docContext.cardId
@@ -1129,6 +1131,8 @@ function buildLibrary(data, onClose, { signal, documents = [] } = {}) {
     }
     docView.hidden = true;
     library.classList.remove("is-doc");
+    header.inert = false;
+    scroll.inert = false;
     const cardId = docContext?.cardId;
     docContext = null;
     if (reopenCard && cardId && cardById.has(cardId)) {
