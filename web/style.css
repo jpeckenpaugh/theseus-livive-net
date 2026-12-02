@@ -108,6 +108,30 @@ h1 {
   font-size: 12.5px;
 }
 
+.xray-legend {
+  display: none;
+}
+
+body.xray .xray-legend {
+  display: flex;
+}
+
+#opacity-row {
+  display: none;
+}
+
+body.xray #opacity-row {
+  display: grid;
+}
+
+#cutaway-panel {
+  display: none;
+}
+
+body.xray #cutaway-panel {
+  display: block;
+}
+
 .legend span {
   display: inline-flex;
   align-items: center;
@@ -136,6 +160,51 @@ h1 {
 
 .swatch.violet {
   background: var(--violet);
+}
+
+.swatch.rail {
+  background: #8a6f42;
+}
+
+.swatch.coil {
+  background: #e08b5c;
+}
+
+.swatch.reed {
+  background: #74e0e6;
+  border-radius: 50%;
+}
+
+.swatch.relay {
+  background: #b7d37a;
+}
+
+body.xray .board-wrap {
+  border-color: rgba(116, 224, 230, 0.35);
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.55),
+    0 0 40px rgba(116, 224, 230, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.board-wrap {
+  position: relative;
+}
+
+body.xray .board-wrap::after {
+  content: "X-RAY";
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  padding: 4px 8px;
+  border: 1px solid rgba(116, 224, 230, 0.5);
+  border-radius: 5px;
+  color: var(--cyan);
+  background: rgba(8, 22, 24, 0.85);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  pointer-events: none;
 }
 
 .panel {
@@ -312,6 +381,16 @@ h2 {
   display: block;
   width: 100%;
   max-width: 300px;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 10px;
+  background: #100e0b;
+}
+
+#cutaway {
+  display: block;
+  width: 100%;
+  max-width: 320px;
   height: auto;
   margin: 0 auto;
   border-radius: 10px;

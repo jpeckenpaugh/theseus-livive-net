@@ -11,11 +11,15 @@ const canvas = document.querySelector("#maze");
 const ctx = canvas.getContext("2d");
 const memoryCanvas = document.querySelector("#memory");
 const mctx = memoryCanvas.getContext("2d");
+const cutawayCanvas = document.querySelector("#cutaway");
+const cctx = cutawayCanvas.getContext("2d");
 
 const presetSelect = document.querySelector("#preset");
 const turnSelect = document.querySelector("#turn");
 const policySelect = document.querySelector("#policy");
+const viewSelect = document.querySelector("#view");
 const speedInput = document.querySelector("#speed");
+const xrayOpacity = document.querySelector("#xray-opacity");
 const showMemory = document.querySelector("#show-memory");
 
 const statMode = document.querySelector("#stat-mode");
@@ -36,6 +40,35 @@ const btnRestart = document.querySelector("#btn-restart");
 let session = null;
 let auto = false;
 let timer = null;
+
+const visual = {
+  x: null,
+  y: null,
+  angle: null,
+};
+let bumpUntil = 0;
+let goalUntil = 0;
+let raf = null;
+
+function isXray() {
+  return viewSelect.value === "xray";
+}
+
+function syncViewClass() {
+  document.body.classList.toggle("xray", isXray());
+}
+
+function resetVisual() {
+  visual.x = null;
+  visual.y = null;
+  visual.angle = null;
+  bumpUntil = 0;
+  goalUntil = 0;
+  if (raf !== null) {
+    cancelAnimationFrame(raf);
+    raf = null;
+  }
+}
 
 function cellPos(index) {
   const col = index % N;
@@ -85,6 +118,7 @@ function schedule() {
     ? session.step_random()
     : session.step_autopilot();
 
+  afterStep();
   render();
 
   if (!advanced || session.status() === 1) {
@@ -103,7 +137,74 @@ function stepOnce() {
   } else {
     session.step_autopilot();
   }
+  afterStep();
   render();
+}
+
+function afterStep() {
+  if (session.last_bumped()) {
+    bumpUntil = performance.now() + 340;
+  }
+  if (session.last_reached_goal()) {
+    goalUntil = performance.now() + 1000;
+  }
+  ensureXrayLoop();
+}
+
+function targetVisual() {
+  const p = cellPos(session.position());
+  return { x: p.cx, y: p.cy, angle: headingAngle(session.heading()) };
+}
+
+function updateVisual() {
+  const target = targetVisual();
+  if (visual.x === null) {
+    visual.x = target.x;
+    visual.y = target.y;
+    visual.angle = target.angle;
+    return;
+  }
+
+  const ease = 0.22;
+  visual.x += (target.x - visual.x) * ease;
+  visual.y += (target.y - visual.y) * ease;
+
+  let delta = target.angle - visual.angle;
+  while (delta > Math.PI) delta -= Math.PI * 2;
+  while (delta < -Math.PI) delta += Math.PI * 2;
+  visual.angle += delta * ease;
+}
+
+function visualSettled() {
+  if (visual.x === null) return true;
+  const target = targetVisual();
+  const angleDelta = Math.abs(target.angle - visual.angle);
+  return Math.hypot(target.x - visual.x, target.y - visual.y) < 0.6
+    && (angleDelta < 0.02 || Math.abs(angleDelta - Math.PI * 2) < 0.02);
+}
+
+function ensureXrayLoop() {
+  if (raf === null && isXray() && session !== null) {
+    raf = requestAnimationFrame(xrayFrame);
+  }
+}
+
+function xrayFrame() {
+  raf = null;
+  if (!isXray() || session === null) return;
+
+  updateVisual();
+  drawMaze();
+  drawCutaway();
+
+  if (
+    auto
+    || !visualSettled()
+    || performance.now() < bumpUntil
+    || performance.now() < goalUntil
+  ) {
+    ensureXrayLoop();
+  }
 }
 
 function drawMemoryArrow(g, cx, cy, dir, scale, color) {
@@ -136,6 +237,418 @@ function drawMemoryArrow(g, cx, cy, dir, scale, color) {
   g.fill();
 }
 
+function roundRect(g, x, y, w, h, r) {
+  const radius = Math.min(r, w / 2, h / 2);
+  g.beginPath();
+  g.moveTo(x + radius, y);
+  g.arcTo(x + w, y, x + w, y + h, radius);
+  g.arcTo(x + w, y + h, x, y + h, radius);
+  g.arcTo(x, y + h, x, y, radius);
+  g.arcTo(x, y, x + w, y, radius);
+  g.closePath();
+}
+
+function drawUnderside() {
+  const x0 = MARGIN;
+  const y0 = MARGIN;
+  const w = N * CELL;
+  const h = N * CELL;
+  const current = session.position();
+  const now = performance.now();
+  const heading = session.heading();
+
+  // Under-floor plate.
+  const plate = ctx.createLinearGradient(x0, y0, x0 + w, y0 + h);
+  plate.addColorStop(0, "#0c1718");
+  plate.addColorStop(0.55, "#0a1213");
+  plate.addColorStop(1, "#101c1d");
+  ctx.fillStyle = plate;
+  ctx.fillRect(x0, y0, w, h);
+
+  // Faint service grid.
+  ctx.strokeStyle = "rgba(116,224,230,0.045)";
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= N; i += 1) {
+    ctx.beginPath();
+    ctx.moveTo(x0 + i * CELL, y0);
+    ctx.lineTo(x0 + i * CELL, y0 + h);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x0, y0 + i * CELL);
+    ctx.lineTo(x0 + w, y0 + i * CELL);
+    ctx.stroke();
+  }
+
+  // Lead screws / rails.
+  ctx.strokeStyle = "rgba(201,169,106,0.45)";
+  ctx.lineWidth = 7;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x0 + 14, y0 + 10);
+  ctx.lineTo(x0 + 14, y0 + h - 10);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x0 + 10, y0 + 14);
+  ctx.lineTo(x0 + w - 10, y0 + 14);
+  ctx.stroke();
+
+  // Screw hatching.
+  ctx.strokeStyle = "rgba(201,169,106,0.28)";
+  ctx.lineWidth = 1.5;
+  for (let y = y0 + 22; y < y0 + h - 10; y += 12) {
+    ctx.beginPath();
+    ctx.moveTo(x0 + 9, y);
+    ctx.lineTo(x0 + 19, y + 5);
+    ctx.stroke();
+  }
+  for (let x = x0 + 22; x < x0 + w - 10; x += 12) {
+    ctx.beginPath();
+    ctx.moveTo(x, y0 + 9);
+    ctx.lineTo(x + 5, y0 + 19);
+    ctx.stroke();
+  }
+
+  // Gantry beam at the carriage's row.
+  const carriageX = visual.x ?? cellPos(current).cx;
+  const carriageY = visual.y ?? cellPos(current).cy;
+  ctx.strokeStyle = "rgba(201,169,106,0.5)";
+  ctx.lineWidth = 9;
+  ctx.shadowColor = "rgba(201,169,106,0.25)";
+  ctx.shadowBlur = 10;
+  ctx.beginPath();
+  ctx.moveTo(x0 + 20, carriageY);
+  ctx.lineTo(x0 + w - 10, carriageY);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Cross-slide.
+  ctx.strokeStyle = "rgba(201,169,106,0.32)";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(carriageX, y0 + 20);
+  ctx.lineTo(carriageX, carriageY);
+  ctx.stroke();
+
+  // Reed-switch matrix under the squares.
+  for (let i = 0; i < 25; i += 1) {
+    const p = cellPos(i);
+    const active = i === current;
+    if (active) {
+      ctx.fillStyle = "rgba(116,224,230,0.18)";
+      ctx.beginPath();
+      ctx.arc(p.cx, p.cy, 16, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = active ? "#74e0e6" : "rgba(116,224,230,0.45)";
+    ctx.fillStyle = active ? "rgba(116,224,230,0.85)" : "rgba(8,20,22,0.9)";
+    ctx.lineWidth = active ? 2.5 : 1.5;
+    ctx.beginPath();
+    ctx.arc(p.cx, p.cy, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Electromagnet carriage.
+  ctx.save();
+  ctx.translate(carriageX, carriageY);
+  ctx.rotate(visual.angle ?? headingAngle(heading));
+
+  ctx.fillStyle = "rgba(20,30,31,0.96)";
+  ctx.strokeStyle = "#c9a96a";
+  ctx.lineWidth = 2;
+  roundRect(ctx, -38, -26, 76, 52, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  // Two orthogonal coils (the replica uses this arrangement).
+  ctx.strokeStyle = "rgba(224,139,92,0.85)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 24, 11, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 11, 24, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Magnet bar.
+  ctx.strokeStyle = "#f0e7d8";
+  ctx.lineWidth = 5;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-16, 0);
+  ctx.lineTo(16, 0);
+  ctx.stroke();
+  ctx.fillStyle = "#74e0e6";
+  ctx.beginPath();
+  ctx.arc(16, 0, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Field ring.
+  ctx.setLineDash([4, 5]);
+  ctx.strokeStyle = "rgba(116,224,230,0.5)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, 36, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  // Memory relay strip along the bottom margin: two contacts per cell.
+  const stripY = y0 + h + 13;
+  const pitch = w / 25;
+  ctx.fillStyle = "rgba(183,211,122,0.65)";
+  ctx.font = "8px 'Avenir Next', system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("50 MEMORY RELAYS", x0, stripY - 4);
+
+  for (let i = 0; i < 25; i += 1) {
+    const rx = x0 + i * pitch + 2;
+    const active = i === current;
+    for (let k = 0; k < 2; k += 1) {
+      ctx.fillStyle = active ? "rgba(183,211,122,0.95)" : "rgba(183,211,122,0.24)";
+      ctx.fillRect(rx + k * 6.5, stripY, 5, 10);
+      ctx.strokeStyle = "rgba(8,14,10,0.8)";
+      ctx.lineWidth = 0.7;
+      ctx.strokeRect(rx + k * 6.5, stripY, 5, 10);
+    }
+  }
+
+  // Uniselector in the right margin.
+  ctx.save();
+  ctx.translate(x0 + w + 22, y0 + h - 18);
+  ctx.strokeStyle = "rgba(201,169,106,0.65)";
+  ctx.fillStyle = "rgba(22,19,15,0.95)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, 12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(116,224,230,0.8)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(8, -5);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(154,141,123,0.8)";
+  ctx.font = "7px 'Avenir Next', system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("US", 0, 24);
+  ctx.restore();
+
+  // Labels.
+  ctx.fillStyle = "rgba(154,141,123,0.8)";
+  ctx.font = "9px 'Avenir Next', system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("N–S", x0 + 24, y0 + 32);
+  ctx.fillText("E–W", x0 + 30, y0 + 13);
+  ctx.fillStyle = "rgba(224,139,92,0.85)";
+  ctx.fillText("electromagnet", carriageX + 44, carriageY + 4);
+
+  // Bump spark at the contacted edge.
+  if (now < bumpUntil) {
+    const from = cellPos(session.last_from());
+    const dir = session.last_direction();
+    const dx = [0, 1, 0, -1][dir];
+    const dy = [-1, 0, 1, 0][dir];
+    const ex = from.cx + dx * (CELL / 2);
+    const ey = from.cy + dy * (CELL / 2);
+    const life = Math.max(0, (bumpUntil - now) / 340);
+
+    ctx.save();
+    ctx.globalAlpha = life;
+    ctx.strokeStyle = "#e47676";
+    ctx.fillStyle = "#f3c969";
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 6; i += 1) {
+      const angle = (i / 6) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(ex, ey);
+      ctx.lineTo(ex + Math.cos(angle) * 18, ey + Math.sin(angle) * 18);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(ex, ey, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawCutaway() {
+  if (session === null) return;
+
+  const w = cutawayCanvas.width;
+  const h = cutawayCanvas.height;
+  cctx.clearRect(0, 0, w, h);
+
+  const bg = cctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, "#0d1617");
+  bg.addColorStop(1, "#0a0f10");
+  cctx.fillStyle = bg;
+  cctx.fillRect(0, 0, w, h);
+
+  const target = targetVisual();
+  const sourceX = visual.x ?? target.x;
+  const mx = 55 + ((sourceX - MARGIN) / (N * CELL)) * (w - 110);
+  const floorY = 58;
+  const now = performance.now();
+
+  // Floor.
+  const floor = cctx.createLinearGradient(0, floorY - 5, 0, floorY + 6);
+  floor.addColorStop(0, "rgba(201,169,106,0.55)");
+  floor.addColorStop(1, "rgba(90,74,48,0.4)");
+  cctx.fillStyle = floor;
+  cctx.fillRect(18, floorY - 4, w - 36, 7);
+
+  // Reed switch under the mouse.
+  cctx.fillStyle = "rgba(116,224,230,0.18)";
+  cctx.beginPath();
+  cctx.arc(mx, floorY, 14, 0, Math.PI * 2);
+  cctx.fill();
+  cctx.fillStyle = "#74e0e6";
+  cctx.beginPath();
+  cctx.arc(mx, floorY, 3.5, 0, Math.PI * 2);
+  cctx.fill();
+
+  // Mouse on top.
+  cctx.save();
+  cctx.translate(mx, floorY - 24);
+  cctx.fillStyle = "#74e0e6";
+  cctx.shadowColor = "rgba(116,224,230,0.7)";
+  cctx.shadowBlur = 12;
+  cctx.beginPath();
+  cctx.ellipse(0, 0, 18, 11, 0, 0, Math.PI * 2);
+  cctx.fill();
+  cctx.shadowBlur = 0;
+  cctx.fillStyle = "#0b1618";
+  cctx.beginPath();
+  cctx.arc(11, -2, 2, 0, Math.PI * 2);
+  cctx.fill();
+  cctx.restore();
+
+  cctx.fillStyle = "rgba(154,141,123,0.8)";
+  cctx.font = "9px 'Avenir Next', system-ui, sans-serif";
+  cctx.textAlign = "left";
+  cctx.fillText("mouse", 20, 24);
+  cctx.fillText("maze floor", 20, floorY - 7);
+
+  // Carriage and magnet.
+  const carriageY = floorY + 24;
+  cctx.fillStyle = "rgba(20,30,31,0.98)";
+  cctx.strokeStyle = "#c9a96a";
+  cctx.lineWidth = 1.5;
+  roundRect(cctx, mx - 30, carriageY - 14, 60, 30, 6);
+  cctx.fill();
+  cctx.stroke();
+
+  cctx.strokeStyle = "rgba(224,139,92,0.9)";
+  cctx.lineWidth = 2.5;
+  cctx.beginPath();
+  cctx.ellipse(mx, carriageY, 18, 8, 0, 0, Math.PI * 2);
+  cctx.stroke();
+  cctx.beginPath();
+  cctx.ellipse(mx, carriageY, 8, 16, 0, 0, Math.PI * 2);
+  cctx.stroke();
+
+  cctx.strokeStyle = "#f0e7d8";
+  cctx.lineWidth = 4;
+  cctx.lineCap = "round";
+  cctx.beginPath();
+  cctx.moveTo(mx - 12, carriageY);
+  cctx.lineTo(mx + 12, carriageY);
+  cctx.stroke();
+
+  // Field lines through the floor.
+  cctx.setLineDash([3, 4]);
+  cctx.strokeStyle = "rgba(116,224,230,0.5)";
+  cctx.lineWidth = 1.2;
+  for (let i = -1; i <= 1; i += 1) {
+    cctx.beginPath();
+    cctx.moveTo(mx + i * 10, carriageY - 16);
+    cctx.lineTo(mx + i * 6, floorY + 4);
+    cctx.stroke();
+  }
+  cctx.setLineDash([]);
+
+  // Rails.
+  cctx.strokeStyle = "rgba(201,169,106,0.45)";
+  cctx.lineWidth = 4;
+  cctx.beginPath();
+  cctx.moveTo(24, carriageY + 26);
+  cctx.lineTo(w - 24, carriageY + 26);
+  cctx.stroke();
+  cctx.strokeStyle = "rgba(201,169,106,0.22)";
+  cctx.lineWidth = 1;
+  for (let x = 28; x < w - 24; x += 10) {
+    cctx.beginPath();
+    cctx.moveTo(x, carriageY + 22);
+    cctx.lineTo(x + 4, carriageY + 30);
+    cctx.stroke();
+  }
+
+  // Relay bank.
+  const relayY = carriageY + 40;
+  cctx.fillStyle = "rgba(183,211,122,0.22)";
+  cctx.strokeStyle = "rgba(183,211,122,0.6)";
+  cctx.lineWidth = 1;
+  const relayCount = 12;
+  const relayWidth = (w - 150) / relayCount;
+  for (let i = 0; i < relayCount; i += 1) {
+    const x = 92 + i * relayWidth;
+    cctx.fillRect(x, relayY, relayWidth - 3, 18);
+    cctx.strokeRect(x, relayY, relayWidth - 3, 18);
+  }
+  cctx.fillStyle = "rgba(154,141,123,0.8)";
+  cctx.font = "8px 'Avenir Next', system-ui, sans-serif";
+  cctx.textAlign = "left";
+  cctx.fillText("40 program + 50 memory relays", 92, relayY + 31);
+
+  // Uniselector.
+  cctx.save();
+  cctx.translate(w - 38, relayY + 9);
+  cctx.fillStyle = "rgba(22,19,15,0.95)";
+  cctx.strokeStyle = "rgba(201,169,106,0.7)";
+  cctx.lineWidth = 1.2;
+  cctx.beginPath();
+  cctx.arc(0, 0, 14, 0, Math.PI * 2);
+  cctx.fill();
+  cctx.stroke();
+  cctx.strokeStyle = "rgba(116,224,230,0.85)";
+  cctx.lineWidth = 2;
+  cctx.beginPath();
+  cctx.moveTo(0, 0);
+  cctx.lineTo(9, -6);
+  cctx.stroke();
+  cctx.fillStyle = "rgba(154,141,123,0.8)";
+  cctx.font = "7px 'Avenir Next', system-ui, sans-serif";
+  cctx.textAlign = "center";
+  cctx.fillText("uniselector", 0, 26);
+  cctx.restore();
+
+  // Power supply.
+  cctx.fillStyle = "rgba(224,139,92,0.22)";
+  cctx.strokeStyle = "rgba(224,139,92,0.6)";
+  for (let i = 0; i < 3; i += 1) {
+    cctx.beginPath();
+    cctx.arc(28 + i * 17, relayY + 9, 6, 0, Math.PI * 2);
+    cctx.fill();
+    cctx.stroke();
+  }
+  cctx.fillStyle = "rgba(154,141,123,0.8)";
+  cctx.font = "7px 'Avenir Next', system-ui, sans-serif";
+  cctx.textAlign = "center";
+  cctx.fillText("power", 46, relayY + 31);
+
+  // Goal pulse.
+  if (now < goalUntil) {
+    const life = (goalUntil - now) / 1000;
+    cctx.strokeStyle = `rgba(243,201,105,${life})`;
+    cctx.lineWidth = 2;
+    cctx.beginPath();
+    cctx.arc(mx, floorY - 24, 26 + (1 - life) * 18, 0, Math.PI * 2);
+    cctx.stroke();
+  }
+}
+
 function drawMaze() {
   if (session === null) return;
 
@@ -147,6 +660,34 @@ function drawMaze() {
   boardGradient.addColorStop(1, "#0d0b09");
   ctx.fillStyle = boardGradient;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Under-floor machinery (x-ray mode).
+  if (isXray()) {
+    drawUnderside();
+
+    // A translucent metal floor over the works.
+    const alpha = Math.min(0.94, Number(xrayOpacity.value) / 100);
+    const floorGrad = ctx.createLinearGradient(
+      MARGIN,
+      MARGIN,
+      MARGIN + N * CELL,
+      MARGIN + N * CELL,
+    );
+    floorGrad.addColorStop(0, `rgba(22,19,15,${alpha})`);
+    floorGrad.addColorStop(0.5, `rgba(16,14,11,${alpha})`);
+    floorGrad.addColorStop(1, `rgba(26,22,17,${alpha})`);
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(MARGIN, MARGIN, N * CELL, N * CELL);
+
+    ctx.strokeStyle = `rgba(240,231,216,${Math.max(0, 0.04 - alpha * 0.03)})`;
+    ctx.lineWidth = 1;
+    for (let y = MARGIN + 8; y < MARGIN + N * CELL; y += 9) {
+      ctx.beginPath();
+      ctx.moveTo(MARGIN, y);
+      ctx.lineTo(MARGIN + N * CELL, y);
+      ctx.stroke();
+    }
+  }
 
   // Cell tint and memory arrows.
   for (let i = 0; i < 25; i += 1) {
@@ -262,6 +803,16 @@ function drawMaze() {
   ctx.fill();
   ctx.restore();
 
+  // Goal pulse.
+  if (performance.now() < goalUntil) {
+    const life = (goalUntil - performance.now()) / 1000;
+    ctx.strokeStyle = `rgba(243,201,105,${Math.max(0, life)})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(goal.cx, goal.cy, 36 + (1 - life) * 22, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
   // Solved bell indicator.
   if (session.status() === 1) {
     ctx.strokeStyle = "rgba(243,201,105,0.9)";
@@ -323,8 +874,12 @@ function drawMemoryPanel() {
 function render() {
   if (session === null) return;
 
+  syncViewClass();
   drawMaze();
   drawMemoryPanel();
+  if (isXray()) {
+    drawCutaway();
+  }
 
   const index = session.position();
   const row = Math.floor(index / N);
@@ -337,6 +892,13 @@ function render() {
   statHeading.textContent = DIR[session.heading()];
   statMoves.textContent = String(session.run_moves());
   statGoal.textContent = `${session.goal_moves()} / 24`;
+
+  if (isXray()) {
+    ensureXrayLoop();
+  } else if (raf !== null) {
+    cancelAnimationFrame(raf);
+    raf = null;
+  }
 }
 
 function newSession(name) {
@@ -344,6 +906,7 @@ function newSession(name) {
   session = Session.from_preset(name, 0, 24);
   session.set_turn_clockwise(turnSelect.value === "cw");
   session.set_random_seed(RANDOM_SEED);
+  resetVisual();
   render();
 }
 
@@ -408,6 +971,7 @@ canvas.addEventListener("contextmenu", (event) => {
 btnExplore.addEventListener("click", () => {
   setAuto(false);
   session.reset_explore(0);
+  resetVisual();
   render();
   setAuto(true);
 });
@@ -415,6 +979,7 @@ btnExplore.addEventListener("click", () => {
 btnGoal.addEventListener("click", () => {
   setAuto(false);
   session.reset_goal(0);
+  resetVisual();
   render();
   setAuto(true);
 });
@@ -432,12 +997,14 @@ btnResetMemory.addEventListener("click", () => {
   setAuto(false);
   session.reset_memory(1);
   session.reset_explore(0);
+  resetVisual();
   render();
 });
 
 btnRestart.addEventListener("click", () => {
   setAuto(false);
   session.restart();
+  resetVisual();
   render();
 });
 
@@ -454,6 +1021,18 @@ turnSelect.addEventListener("change", () => {
 policySelect.addEventListener("change", () => {
   setAuto(false);
   render();
+});
+
+viewSelect.addEventListener("change", () => {
+  resetVisual();
+  render();
+});
+
+xrayOpacity.addEventListener("input", () => {
+  if (isXray()) {
+    drawMaze();
+    drawCutaway();
+  }
 });
 
 showMemory.addEventListener("change", render);

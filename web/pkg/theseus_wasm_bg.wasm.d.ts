@@ -9,6 +9,14 @@ export const session_from_preset: (a: number, b: number, c: number, d: number, e
 export const session_goal: (a: number) => number;
 export const session_goal_moves: (a: number) => number;
 export const session_heading: (a: number) => number;
+export const session_last_bumped: (a: number) => number;
+export const session_last_direction: (a: number) => number;
+export const session_last_from: (a: number) => number;
+export const session_last_moved: (a: number) => number;
+export const session_last_reached_goal: (a: number) => number;
+export const session_last_timed_out: (a: number) => number;
+export const session_last_to: (a: number) => number;
+export const session_last_valid: (a: number) => number;
 export const session_memory: (a: number, b: number) => void;
 export const session_memory_at: (a: number, b: number, c: number) => void;
 export const session_mode: (a: number) => number;

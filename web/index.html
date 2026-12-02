@@ -28,6 +28,13 @@
           <span><i class="swatch gold"></i> goal</span>
           <span><i class="swatch violet"></i> remembered exit</span>
         </div>
+
+        <div class="legend xray-legend" id="xray-legend">
+          <span><i class="swatch rail"></i> lead screw / gantry</span>
+          <span><i class="swatch coil"></i> electromagnet</span>
+          <span><i class="swatch reed"></i> reed switch</span>
+          <span><i class="swatch relay"></i> memory relay</span>
+        </div>
       </section>
 
       <aside class="panel">
@@ -48,6 +55,13 @@
             <select id="policy">
               <option value="historical">Historical autopilot</option>
               <option value="random">Random baseline</option>
+            </select>
+          </label>
+          <label>
+            <span>View</span>
+            <select id="view">
+              <option value="presentation">Presentation</option>
+              <option value="xray">X-ray</option>
             </select>
           </label>
         </section>
@@ -73,7 +87,11 @@
         <section class="speed-row">
           <label>
             <span>Speed</span>
-            <input id="speed" type="range" min="0" max="100" value="55" />
+            <input id="speed" type="range" min="0" max="100" value="70" />
+          </label>
+          <label id="opacity-row">
+            <span>Floor opacity</span>
+            <input id="xray-opacity" type="range" min="0" max="90" value="28" />
           </label>
           <label class="check">
             <input id="show-memory" type="checkbox" checked />
@@ -87,6 +105,14 @@
             <span class="hint">last exit per cell</span>
           </div>
           <canvas id="memory" width="300" height="300" aria-label="Relay memory"></canvas>
+        </section>
+
+        <section class="memory-panel" id="cutaway-panel">
+          <div class="memory-head">
+            <h2>Under the table</h2>
+            <span class="hint">side cutaway</span>
+          </div>
+          <canvas id="cutaway" width="320" height="200" aria-label="Under-table cutaway"></canvas>
         </section>
 
         <section class="notes">

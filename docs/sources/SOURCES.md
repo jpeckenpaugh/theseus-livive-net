@@ -30,6 +30,10 @@ Scans and photographs hosted by Cyberneticzoo, retrieved from Wayback snapshots:
 - `Shannon_Maze_1952-x640.jpg` — the maze and mouse.
 - `Shannon_Maze_Timelapse_Corner-x640.jpg` — time-lapse trace of a learned run.
 - `Theseus_Shannon_MIT-x640.jpg` — Theseus at the MIT Museum.
+- `Shannon-Life-p47-x640.jpg` — Shannon with the closed maze unit on its pedestal.
+- `Shannon-Life-p68-x640.jpg` — overhead view of the maze top.
+- `Shannon-Life-p38-x640.jpg` — close-up of the mouse.
+- `ClaudeShannon-x640.jpg` — Shannon portrait.
 - `shannon-maus-x640.jpg`, `ces-mouse1-enlarged-x640.jpg` — mouse details.
 - `51ShannonMazep1-x640.jpg`, `ShannonMaze2p1-x640.jpg` — 1951 paper figures.
 - `Shannon-Berkeley-MazeV1-Notes-1951-p1o2a-x640.jpg`, `...-p2o2a-x640.jpg` — Shannon's handwritten 1951 notes.

@@ -30,6 +30,11 @@ Open the page and use:
 - **Policy** — switch between the historical autopilot and a deterministic
   random baseline over open exits.
 - **Reset memory** — set every relay back to East and restart exploration.
+- **View → X-ray** — fade the floor and reveal the under-table machinery: the
+  X–Y gantry, electromagnet carriage, reed-switch matrix, and memory-relay
+  strip. The “Under the table” panel adds a side cutaway of the
+  mouse/floor/carriage stack, with the relay bank, uniselector, and power
+  supply.
 
 Click a wall to toggle it. Right-click a cell to place the goal. The relay
 memory panel shows the last-exit direction stored in each cell.

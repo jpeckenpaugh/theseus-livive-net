@@ -65,7 +65,11 @@ the JavaScript only draws state and forwards clicks.
 
 Buttons: Explore, Goal run, Step, Auto, Reset memory, Restart. The policy
 selector switches between the historical autopilot and a deterministic random
-baseline. Click a wall to move it; right-click a cell to place the goal.
+baseline. The **View** selector toggles between the presentation top and an
+**X-ray** cutaway: the X-ray mode fades the maze floor to reveal the X–Y gantry,
+electromagnet carriage, reed-switch matrix, and memory-relay strip, with a side
+cutaway showing the mouse/floor/carriage stack. Click a wall to move it;
+right-click a cell to place the goal.
 
 ## Policy comparison
 
@@ -86,6 +90,7 @@ scripts/                  build-wasm.sh, serve.sh
 tests/                    engine, historical-layout, and proptest suites
 examples/                 demo, compare, random-maze sweep
 docs/
+  apparatus.md           Under-table mechanism and component arrangement
   references.md          Survey of codebases, demos, replicas, primary sources
   corpus-notes.md        Architecture notes across the GitHub corpus
   sources/               Mirrored papers, film, articles, and scans

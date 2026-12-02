@@ -106,6 +106,70 @@ export class Session {
         return ret;
     }
     /**
+     * Whether the last step hit a wall.
+     * @returns {boolean}
+     */
+    last_bumped() {
+        const ret = wasm.session_last_bumped(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * Direction attempted on the last step.
+     * @returns {number}
+     */
+    last_direction() {
+        const ret = wasm.session_last_direction(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * Cell the last step started from.
+     * @returns {number}
+     */
+    last_from() {
+        const ret = wasm.session_last_from(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * Whether the last step moved the mouse.
+     * @returns {boolean}
+     */
+    last_moved() {
+        const ret = wasm.session_last_moved(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * Whether the last step reached the goal.
+     * @returns {boolean}
+     */
+    last_reached_goal() {
+        const ret = wasm.session_last_reached_goal(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * Whether the last step was a goal-mode timeout.
+     * @returns {boolean}
+     */
+    last_timed_out() {
+        const ret = wasm.session_last_timed_out(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * Cell the last step ended in.
+     * @returns {number}
+     */
+    last_to() {
+        const ret = wasm.session_last_to(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * Whether the last step was accepted.
+     * @returns {boolean}
+     */
+    last_valid() {
+        const ret = wasm.session_last_valid(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
      * All 25 memory directions.
      * @returns {Uint8Array}
      */

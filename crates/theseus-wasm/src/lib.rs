@@ -5,7 +5,8 @@
 //! The rules live in the `no_std` core.
 
 use theseus_sm::{
-    Action, Cell, Direction, Maze, Mode, RandomPolicy, Status, Theseus, N_ACTIONS, N_OBS,
+    Action, Cell, Direction, Maze, Mode, RandomPolicy, Status, StepResult, Theseus, N_ACTIONS,
+    N_OBS,
 };
 use wasm_bindgen::prelude::*;
 
@@ -49,6 +50,32 @@ pub struct Session {
     machine: Theseus,
     random: RandomPolicy,
     start: Cell,
+    last: LastStep,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+struct LastStep {
+    valid: bool,
+    moved: bool,
+    bumped: bool,
+    reached_goal: bool,
+    timed_out: bool,
+    from: u8,
+    to: u8,
+    direction: u8,
+}
+
+impl LastStep {
+    fn record(&mut self, result: StepResult) {
+        self.valid = result.valid;
+        self.moved = result.moved;
+        self.bumped = result.bumped;
+        self.reached_goal = result.reached_goal;
+        self.timed_out = result.timed_out;
+        self.from = result.from.index() as u8;
+        self.to = result.to.index() as u8;
+        self.direction = result.direction as u8;
+    }
 }
 
 #[wasm_bindgen]
@@ -64,6 +91,7 @@ impl Session {
             machine: Theseus::new(maze, start, goal),
             random: RandomPolicy::new(0x5EED_1234),
             start,
+            last: LastStep::default(),
         })
     }
 
@@ -143,19 +171,69 @@ impl Session {
 
     /// Advance the historical autopilot. Returns false when solved.
     pub fn step_autopilot(&mut self) -> bool {
-        self.machine.autopilot_step().is_some()
+        match self.machine.autopilot_step() {
+            Some(result) => {
+                self.last.record(result);
+                true
+            }
+            None => false,
+        }
     }
 
     /// Apply one explicit action. Returns false if the machine is solved.
     pub fn step_action(&mut self, direction: u8) -> Result<bool, JsValue> {
         let direction = direction_from(direction)?;
-        Ok(self.machine.apply(Action::Move(direction)).valid)
+        let result = self.machine.apply(Action::Move(direction));
+        self.last.record(result);
+        Ok(result.valid)
     }
 
     /// Advance the random baseline.
     pub fn step_random(&mut self) -> bool {
         let action = self.random.next_action(&self.machine);
-        self.machine.apply(action).valid
+        let result = self.machine.apply(action);
+        self.last.record(result);
+        result.valid
+    }
+
+    /// Whether the last step was accepted.
+    pub fn last_valid(&self) -> bool {
+        self.last.valid
+    }
+
+    /// Whether the last step moved the mouse.
+    pub fn last_moved(&self) -> bool {
+        self.last.moved
+    }
+
+    /// Whether the last step hit a wall.
+    pub fn last_bumped(&self) -> bool {
+        self.last.bumped
+    }
+
+    /// Whether the last step reached the goal.
+    pub fn last_reached_goal(&self) -> bool {
+        self.last.reached_goal
+    }
+
+    /// Whether the last step was a goal-mode timeout.
+    pub fn last_timed_out(&self) -> bool {
+        self.last.timed_out
+    }
+
+    /// Cell the last step started from.
+    pub fn last_from(&self) -> u8 {
+        self.last.from
+    }
+
+    /// Cell the last step ended in.
+    pub fn last_to(&self) -> u8 {
+        self.last.to
+    }
+
+    /// Direction attempted on the last step.
+    pub fn last_direction(&self) -> u8 {
+        self.last.direction
     }
 
     /// Current cell index in 0..25.

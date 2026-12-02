@@ -32,6 +32,38 @@ export class Session {
      */
     heading(): number;
     /**
+     * Whether the last step hit a wall.
+     */
+    last_bumped(): boolean;
+    /**
+     * Direction attempted on the last step.
+     */
+    last_direction(): number;
+    /**
+     * Cell the last step started from.
+     */
+    last_from(): number;
+    /**
+     * Whether the last step moved the mouse.
+     */
+    last_moved(): boolean;
+    /**
+     * Whether the last step reached the goal.
+     */
+    last_reached_goal(): boolean;
+    /**
+     * Whether the last step was a goal-mode timeout.
+     */
+    last_timed_out(): boolean;
+    /**
+     * Cell the last step ended in.
+     */
+    last_to(): number;
+    /**
+     * Whether the last step was accepted.
+     */
+    last_valid(): boolean;
+    /**
      * All 25 memory directions.
      */
     memory(): Uint8Array;
@@ -138,6 +170,14 @@ export interface InitOutput {
     readonly session_goal: (a: number) => number;
     readonly session_goal_moves: (a: number) => number;
     readonly session_heading: (a: number) => number;
+    readonly session_last_bumped: (a: number) => number;
+    readonly session_last_direction: (a: number) => number;
+    readonly session_last_from: (a: number) => number;
+    readonly session_last_moved: (a: number) => number;
+    readonly session_last_reached_goal: (a: number) => number;
+    readonly session_last_timed_out: (a: number) => number;
+    readonly session_last_to: (a: number) => number;
+    readonly session_last_valid: (a: number) => number;
     readonly session_memory: (a: number, b: number) => void;
     readonly session_memory_at: (a: number, b: number, c: number) => void;
     readonly session_mode: (a: number) => number;
