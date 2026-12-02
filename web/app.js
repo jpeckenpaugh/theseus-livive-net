@@ -15,12 +15,15 @@ const cutawayCanvas = document.querySelector("#cutaway");
 const cctx = cutawayCanvas.getContext("2d");
 
 const presetSelect = document.querySelector("#preset");
-const turnSelect = document.querySelector("#turn");
-const policySelect = document.querySelector("#policy");
-const viewSelect = document.querySelector("#view");
 const speedInput = document.querySelector("#speed");
 const xrayOpacity = document.querySelector("#xray-opacity");
 const showMemory = document.querySelector("#show-memory");
+const turnToggle = document.querySelector("#turn-toggle");
+const viewButtons = [...document.querySelectorAll("[data-view]")];
+const policyButtons = [...document.querySelectorAll("[data-policy]")];
+const tabButtons = [...document.querySelectorAll("[data-tab]")];
+const panelToggle = document.querySelector("#panel-toggle");
+const panelClose = document.querySelector("#panel-close");
 
 const statMode = document.querySelector("#stat-mode");
 const statStatus = document.querySelector("#stat-status");
@@ -40,6 +43,19 @@ const btnRestart = document.querySelector("#btn-restart");
 let session = null;
 let auto = false;
 let timer = null;
+let currentView = "xray";
+let currentPolicy = "historical";
+let currentTurn = "cw";
+
+// Exposed for the browser console and integration tests.
+window.theseus = {
+  get session() {
+    return session;
+  },
+  get view() {
+    return currentView;
+  },
+};
 
 const visual = {
   x: null,
@@ -51,11 +67,49 @@ let goalUntil = 0;
 let raf = null;
 
 function isXray() {
-  return viewSelect.value === "xray";
+  return currentView === "xray";
 }
 
 function syncViewClass() {
   document.body.classList.toggle("xray", isXray());
+}
+
+function setView(view) {
+  currentView = view;
+  for (const button of viewButtons) {
+    button.classList.toggle("active", button.dataset.view === view);
+  }
+  syncViewClass();
+  resetVisual();
+  render();
+}
+
+function setPolicy(policy) {
+  currentPolicy = policy;
+  for (const button of policyButtons) {
+    button.classList.toggle("active", button.dataset.policy === policy);
+  }
+  setAuto(false);
+  render();
+}
+
+function setTurn(turn) {
+  currentTurn = turn;
+  turnToggle.textContent = turn === "cw" ? "CW" : "CCW";
+  if (session !== null) {
+    session.set_turn_clockwise(turn === "cw");
+    render();
+  }
+}
+
+function setTab(tab) {
+  for (const button of tabButtons) {
+    button.classList.toggle("active", button.dataset.tab === tab);
+  }
+  for (const panel of document.querySelectorAll("[data-tab-panel]")) {
+    panel.classList.toggle("active", panel.dataset.tabPanel === tab);
+  }
+  render();
 }
 
 function resetVisual() {
@@ -113,8 +167,7 @@ function schedule() {
     return;
   }
 
-  const policy = policySelect.value;
-  const advanced = policy === "random"
+  const advanced = currentPolicy === "random"
     ? session.step_random()
     : session.step_autopilot();
 
@@ -132,7 +185,7 @@ function schedule() {
 function stepOnce() {
   if (session === null) return;
   if (session.status() === 1) return;
-  if (policySelect.value === "random") {
+  if (currentPolicy === "random") {
     session.step_random();
   } else {
     session.step_autopilot();
@@ -877,7 +930,10 @@ function render() {
   syncViewClass();
   drawMaze();
   drawMemoryPanel();
-  if (isXray()) {
+  const cutawayActive = document
+    .querySelector('[data-tab-panel="cutaway"]')
+    .classList.contains("active");
+  if (isXray() || cutawayActive) {
     drawCutaway();
   }
 
@@ -904,7 +960,7 @@ function render() {
 function newSession(name) {
   setAuto(false);
   session = Session.from_preset(name, 0, 24);
-  session.set_turn_clockwise(turnSelect.value === "cw");
+  session.set_turn_clockwise(currentTurn === "cw");
   session.set_random_seed(RANDOM_SEED);
   resetVisual();
   render();
@@ -941,7 +997,13 @@ canvas.addEventListener("click", (event) => {
 
   const index = row * N + col;
   const dir = wallDirectionAt(x, y, index);
-  if (dir === null) return;
+  if (dir === null) {
+    stopAndEdit();
+    session.place_mouse(index);
+    render();
+    ensureXrayLoop();
+    return;
+  }
 
   stopAndEdit();
   session.toggle_wall(index, dir);
@@ -964,7 +1026,38 @@ canvas.addEventListener("contextmenu", (event) => {
 
   stopAndEdit();
   session.set_goal(row * N + col);
-  session.reset_explore(0);
+  render();
+});
+
+function memoryCellFromEvent(event) {
+  const rect = memoryCanvas.getBoundingClientRect();
+  const scaleX = memoryCanvas.width / rect.width;
+  const scaleY = memoryCanvas.height / rect.height;
+  const x = (event.clientX - rect.left) * scaleX;
+  const y = (event.clientY - rect.top) * scaleY;
+  const size = memoryCanvas.width / N;
+  const col = Math.floor(x / size);
+  const row = Math.floor(y / size);
+  if (col < 0 || col >= N || row < 0 || row >= N) return null;
+  return row * N + col;
+}
+
+memoryCanvas.addEventListener("click", (event) => {
+  if (session === null) return;
+  const index = memoryCellFromEvent(event);
+  if (index === null) return;
+  setAuto(false);
+  session.set_memory(index, (session.memory_at(index) + 1) % 4);
+  render();
+});
+
+memoryCanvas.addEventListener("contextmenu", (event) => {
+  event.preventDefault();
+  if (session === null) return;
+  const index = memoryCellFromEvent(event);
+  if (index === null) return;
+  setAuto(false);
+  session.set_memory(index, (session.memory_at(index) + 3) % 4);
   render();
 });
 
@@ -1012,20 +1105,28 @@ presetSelect.addEventListener("change", () => {
   newSession(presetSelect.value);
 });
 
-turnSelect.addEventListener("change", () => {
-  if (session === null) return;
-  session.set_turn_clockwise(turnSelect.value === "cw");
-  render();
+for (const button of viewButtons) {
+  button.addEventListener("click", () => setView(button.dataset.view));
+}
+
+for (const button of policyButtons) {
+  button.addEventListener("click", () => setPolicy(button.dataset.policy));
+}
+
+turnToggle.addEventListener("click", () => {
+  setTurn(currentTurn === "cw" ? "ccw" : "cw");
 });
 
-policySelect.addEventListener("change", () => {
-  setAuto(false);
-  render();
+for (const button of tabButtons) {
+  button.addEventListener("click", () => setTab(button.dataset.tab));
+}
+
+panelToggle.addEventListener("click", () => {
+  document.body.classList.toggle("panel-open");
 });
 
-viewSelect.addEventListener("change", () => {
-  resetVisual();
-  render();
+panelClose.addEventListener("click", () => {
+  document.body.classList.remove("panel-open");
 });
 
 xrayOpacity.addEventListener("input", () => {
@@ -1054,6 +1155,11 @@ async function boot() {
     presetSelect.append(option);
   }
   presetSelect.value = names.includes("video1") ? "video1" : names[0];
+
+  setView("xray");
+  setPolicy("historical");
+  setTurn("cw");
+  setTab("memory");
 
   seedNote.textContent = `random seed: ${RANDOM_SEED}`;
   newSession(presetSelect.value);

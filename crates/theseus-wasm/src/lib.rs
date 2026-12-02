@@ -141,6 +141,19 @@ impl Session {
         Ok(())
     }
 
+    /// Set the mouse down on a cell, preserving relay memory.
+    pub fn place_mouse(&mut self, cell: u8) -> Result<(), JsValue> {
+        self.machine.place_mouse(cell_from(cell)?);
+        Ok(())
+    }
+
+    /// Overwrite one cell's remembered exit direction.
+    pub fn set_memory(&mut self, cell: u8, direction: u8) -> Result<(), JsValue> {
+        self.machine
+            .set_memory(cell_from(cell)?, direction_from(direction)?);
+        Ok(())
+    }
+
     /// Set the goal cell.
     pub fn set_goal(&mut self, goal: u8) -> Result<(), JsValue> {
         self.machine.set_goal(cell_from(goal)?);

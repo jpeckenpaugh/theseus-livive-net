@@ -24,17 +24,20 @@ without a Rust toolchain.
 
 Open the page and use:
 
+- **Top / X-ray** — X-ray is the default: the floor fades to reveal the X–Y
+  gantry, electromagnet carriage, reed-switch matrix, and memory-relay strip.
 - **Explore** — restore memory-free exploration and auto-run.
 - **Goal run** — follow the learned vector field from the start cell.
 - **Step / Auto** — advance one decision or play continuously.
-- **Policy** — switch between the historical autopilot and a deterministic
-  random baseline over open exits.
+- **Historical / Random** — switch between the historical autopilot and a
+  deterministic random baseline over open exits.
 - **Reset memory** — set every relay back to East and restart exploration.
-- **View → X-ray** — fade the floor and reveal the under-table machinery: the
-  X–Y gantry, electromagnet carriage, reed-switch matrix, and memory-relay
-  strip. The “Under the table” panel adds a side cutaway of the
-  mouse/floor/carriage stack, with the relay bank, uniselector, and power
-  supply.
+
+Click a cell to place the mouse there. Click a wall to toggle it. Right-click a
+cell to place the goal. Click a relay-memory cell to cycle its remembered
+direction; right-click cycles backwards. The **Cutaway** tab adds a side view
+of the mouse/floor/carriage stack, with the relay bank, uniselector, and power
+supply.
 
 Click a wall to toggle it. Right-click a cell to place the goal. The relay
 memory panel shows the last-exit direction stored in each cell.

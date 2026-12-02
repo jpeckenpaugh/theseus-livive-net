@@ -274,6 +274,23 @@ export class Session {
         }
     }
     /**
+     * Set the mouse down on a cell, preserving relay memory.
+     * @param {number} cell
+     */
+    place_mouse(cell) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.session_place_mouse(retptr, this.__wbg_ptr, cell);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * Current cell index in 0..25.
      * @returns {number}
      */
@@ -374,6 +391,24 @@ export class Session {
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
             wasm.session_set_goal(retptr, this.__wbg_ptr, goal);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Overwrite one cell's remembered exit direction.
+     * @param {number} cell
+     * @param {number} direction
+     */
+    set_memory(cell, direction) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.session_set_memory(retptr, this.__wbg_ptr, cell, direction);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             if (r1) {

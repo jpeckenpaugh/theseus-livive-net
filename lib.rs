@@ -569,6 +569,22 @@ impl Theseus {
         self.start_run(start, Mode::Explore);
     }
 
+    /// Set the mouse down on a cell without clearing relay memory.
+    ///
+    /// This is the manual-placement path: the heading follows the direction
+    /// remembered for that cell, the entry latch is cleared, and the run is
+    /// marked active again. The current mode is preserved.
+    pub fn place_mouse(&mut self, cell: Cell) {
+        self.pos = cell;
+        self.heading = self.memory[cell.index()];
+        self.entry = None;
+        self.entry_lock = false;
+        self.just_entered = false;
+        self.goal_moves = 0;
+        self.run_moves = 0;
+        self.status = Status::Running;
+    }
+
     /// Reset the position and counters for a new goal-following run. Memory is
     /// preserved, which is the whole point of the relay bank.
     pub fn start_goal_run(&mut self, start: Cell) {

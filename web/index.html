@@ -6,124 +6,127 @@
     <title>Theseus — Shannon's Maze Mouse</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
-  <body>
-    <main class="app">
-      <section class="stage">
-        <header class="masthead">
-          <p class="eyebrow">Bell Labs · 1950</p>
+  <body class="xray">
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="eyebrow">Bell Labs · 1950</span>
           <h1>Theseus</h1>
-          <p class="subtitle">
-            Claude Shannon's relay-memory mouse. Five squares a side, one
-            remembered exit per cell, and a bell at the goal.
-          </p>
-        </header>
-
-        <div class="board-wrap">
-          <canvas id="maze" width="620" height="620" aria-label="Theseus maze"></canvas>
         </div>
 
-        <div class="legend">
-          <span><i class="swatch brass"></i> brass partition</span>
-          <span><i class="swatch cyan"></i> sensing mouse</span>
-          <span><i class="swatch gold"></i> goal</span>
-          <span><i class="swatch violet"></i> remembered exit</span>
+        <div class="status-strip">
+          <span class="pill"><em>mode</em><strong id="stat-mode">Explore</strong></span>
+          <span class="pill"><em>status</em><strong id="stat-status">Running</strong></span>
+          <span class="pill"><em>cell</em><strong id="stat-cell">(0,0)</strong></span>
+          <span class="pill"><em>moves</em><strong id="stat-moves">0</strong></span>
         </div>
 
-        <div class="legend xray-legend" id="xray-legend">
-          <span><i class="swatch rail"></i> lead screw / gantry</span>
-          <span><i class="swatch coil"></i> electromagnet</span>
-          <span><i class="swatch reed"></i> reed switch</span>
-          <span><i class="swatch relay"></i> memory relay</span>
-        </div>
-      </section>
-
-      <aside class="panel">
-        <section class="controls">
-          <label>
-            <span>Maze</span>
-            <select id="preset"></select>
-          </label>
-          <label>
-            <span>Turn</span>
-            <select id="turn">
-              <option value="cw">Clockwise</option>
-              <option value="ccw">Counterclockwise</option>
-            </select>
-          </label>
-          <label>
-            <span>Policy</span>
-            <select id="policy">
-              <option value="historical">Historical autopilot</option>
-              <option value="random">Random baseline</option>
-            </select>
-          </label>
-          <label>
-            <span>View</span>
-            <select id="view">
-              <option value="presentation">Presentation</option>
-              <option value="xray">X-ray</option>
-            </select>
-          </label>
-        </section>
-
-        <section class="status-grid">
-          <div><span>Mode</span><strong id="stat-mode">Explore</strong></div>
-          <div><span>Status</span><strong id="stat-status">Running</strong></div>
-          <div><span>Cell</span><strong id="stat-cell">(0,0)</strong></div>
-          <div><span>Heading</span><strong id="stat-heading">E</strong></div>
-          <div><span>Moves</span><strong id="stat-moves">0</strong></div>
-          <div><span>Goal entries</span><strong id="stat-goal">0</strong></div>
-        </section>
-
-        <section class="button-grid">
-          <button id="btn-explore" class="primary">Explore</button>
-          <button id="btn-goal">Goal run</button>
-          <button id="btn-step">Step</button>
-          <button id="btn-auto">Auto</button>
-          <button id="btn-reset-memory">Reset memory</button>
-          <button id="btn-restart">Restart</button>
-        </section>
-
-        <section class="speed-row">
-          <label>
-            <span>Speed</span>
-            <input id="speed" type="range" min="0" max="100" value="70" />
-          </label>
-          <label id="opacity-row">
-            <span>Floor opacity</span>
-            <input id="xray-opacity" type="range" min="0" max="90" value="28" />
-          </label>
-          <label class="check">
-            <input id="show-memory" type="checkbox" checked />
-            <span>Show relay memory</span>
-          </label>
-        </section>
-
-        <section class="memory-panel">
-          <div class="memory-head">
-            <h2>Relay memory</h2>
-            <span class="hint">last exit per cell</span>
+        <div class="top-actions">
+          <div class="segmented" id="view-toggle" aria-label="View">
+            <button type="button" data-view="presentation">Top</button>
+            <button type="button" data-view="xray" class="active">X-ray</button>
           </div>
-          <canvas id="memory" width="300" height="300" aria-label="Relay memory"></canvas>
-        </section>
-
-        <section class="memory-panel" id="cutaway-panel">
-          <div class="memory-head">
-            <h2>Under the table</h2>
-            <span class="hint">side cutaway</span>
+          <div class="segmented" id="policy-toggle" aria-label="Policy">
+            <button type="button" data-policy="historical" class="active">Historical</button>
+            <button type="button" data-policy="random">Random</button>
           </div>
-          <canvas id="cutaway" width="320" height="200" aria-label="Under-table cutaway"></canvas>
+          <button id="panel-toggle" class="icon-btn" type="button" title="Inspector">☰</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="board-area">
+          <div class="board-wrap">
+            <canvas id="maze" width="620" height="620" aria-label="Theseus maze"></canvas>
+            <div class="board-badge" id="board-badge">X-RAY</div>
+            <div class="board-hint">
+              click a cell to place the mouse · click a wall to move it ·
+              right-click a cell to set the goal
+            </div>
+          </div>
+
+          <div class="board-toolbar">
+            <button id="btn-explore" class="primary" type="button">Explore</button>
+            <button id="btn-goal" type="button">Goal run</button>
+            <button id="btn-step" type="button">Step</button>
+            <button id="btn-auto" type="button">Auto</button>
+            <button id="btn-restart" type="button">Restart</button>
+            <button id="btn-reset-memory" type="button">Reset memory</button>
+            <span class="toolbar-sep"></span>
+            <label class="speed-inline">
+              <span>Speed</span>
+              <input id="speed" type="range" min="0" max="100" value="70" />
+            </label>
+          </div>
         </section>
 
-        <section class="notes">
-          <p>
-            Click a wall to move it. Right-click a cell to place the goal. The
-            mouse is magnetic: the intelligence is in the floor.
-          </p>
-          <p id="seed-note" class="muted">random seed: 12345</p>
-        </section>
-      </aside>
-    </main>
+        <aside class="inspector" id="inspector">
+          <button id="panel-close" class="icon-btn panel-close" type="button" title="Close">×</button>
+          <section class="panel-section">
+            <div class="section-head">
+              <h2>Machine</h2>
+              <span class="hint">works</span>
+            </div>
+
+            <div class="control-row">
+              <label for="preset">Maze</label>
+              <select id="preset"></select>
+            </div>
+
+            <div class="control-row">
+              <span>Turn</span>
+              <button id="turn-toggle" class="chip" type="button">CW</button>
+            </div>
+
+            <div class="control-row" id="floor-row">
+              <span>Floor</span>
+              <input id="xray-opacity" type="range" min="0" max="90" value="28" />
+            </div>
+
+            <div class="control-row compact">
+              <span>Memory</span>
+              <input id="show-memory" type="checkbox" checked />
+            </div>
+
+            <div class="run-row">
+              <span>Heading <strong id="stat-heading">E</strong></span>
+              <span>Goal entries <strong id="stat-goal">0 / 24</strong></span>
+            </div>
+          </section>
+
+          <div class="inspector-tabs" id="inspector-tabs">
+            <button type="button" data-tab="memory" class="active">Memory</button>
+            <button type="button" data-tab="cutaway">Cutaway</button>
+            <button type="button" data-tab="info">Info</button>
+          </div>
+
+          <section class="panel-section tab-panel active" data-tab-panel="memory">
+            <div class="section-head">
+              <h2>Relay memory</h2>
+              <span class="hint">click to cycle</span>
+            </div>
+            <canvas id="memory" width="300" height="300" aria-label="Relay memory"></canvas>
+          </section>
+
+          <section class="panel-section tab-panel cutaway-section" data-tab-panel="cutaway">
+            <div class="section-head">
+              <h2>Under the table</h2>
+              <span class="hint">side cutaway</span>
+            </div>
+            <canvas id="cutaway" width="320" height="200" aria-label="Under-table cutaway"></canvas>
+          </section>
+
+          <section class="panel-section tab-panel notes" data-tab-panel="info">
+            <p>
+              The mouse is magnetic. Click a cell to set it down, click a wall to
+              move the partition, right-click a cell to place the goal. Click a
+              relay-memory cell to cycle its remembered direction.
+            </p>
+            <p class="muted" id="seed-note">random seed: 12345</p>
+          </section>
+        </aside>
+      </main>
+    </div>
 
     <script type="module" src="./app.js"></script>
   </body>

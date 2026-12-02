@@ -88,6 +88,10 @@ export class Session {
      */
     open_mask(): Float32Array;
     /**
+     * Set the mouse down on a cell, preserving relay memory.
+     */
+    place_mouse(cell: number): void;
+    /**
      * Current cell index in 0..25.
      */
     position(): number;
@@ -119,6 +123,10 @@ export class Session {
      * Set the goal cell.
      */
     set_goal(goal: number): void;
+    /**
+     * Overwrite one cell's remembered exit direction.
+     */
+    set_memory(cell: number, direction: number): void;
     /**
      * Seed the random baseline.
      */
@@ -184,6 +192,7 @@ export interface InitOutput {
     readonly session_new: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly session_observation: (a: number, b: number) => void;
     readonly session_open_mask: (a: number, b: number) => void;
+    readonly session_place_mouse: (a: number, b: number, c: number) => void;
     readonly session_position: (a: number) => number;
     readonly session_preset_names: (a: number) => void;
     readonly session_reset_explore: (a: number, b: number, c: number) => void;
@@ -192,6 +201,7 @@ export interface InitOutput {
     readonly session_restart: (a: number) => void;
     readonly session_run_moves: (a: number) => number;
     readonly session_set_goal: (a: number, b: number, c: number) => void;
+    readonly session_set_memory: (a: number, b: number, c: number, d: number) => void;
     readonly session_set_random_seed: (a: number, b: number) => void;
     readonly session_set_turn_clockwise: (a: number, b: number) => void;
     readonly session_state_key: (a: number, b: number) => void;

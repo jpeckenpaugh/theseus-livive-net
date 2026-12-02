@@ -55,21 +55,21 @@ See `docs/corpus-notes.md` for the reference-code lineage.
 
 ## Browser demo
 
-`web/` is a static renderer over `crates/theseus-wasm`. The rules stay in Rust;
-the JavaScript only draws state and forwards clicks.
+`web/` is a static SPA over `crates/theseus-wasm`. It fills the viewport: a
+compact top bar, the board as the main surface, and a tabbed inspector for the
+relay memory and cutaway. The rules stay in Rust; the JavaScript only draws
+state and forwards clicks.
 
 ```sh
 ./scripts/build-wasm.sh     # rebuild web/pkg (wasm-bindgen 0.2.129)
 ./scripts/serve.sh          # http://localhost:8765
 ```
 
-Buttons: Explore, Goal run, Step, Auto, Reset memory, Restart. The policy
+The default view is **X-ray**. Click a cell to place the mouse, click a wall to
+move the partition, right-click a cell to place the goal. Click a relay-memory
+cell to cycle its remembered direction (right-click to cycle back). The policy
 selector switches between the historical autopilot and a deterministic random
-baseline. The **View** selector toggles between the presentation top and an
-**X-ray** cutaway: the X-ray mode fades the maze floor to reveal the X–Y gantry,
-electromagnet carriage, reed-switch matrix, and memory-relay strip, with a side
-cutaway showing the mouse/floor/carriage stack. Click a wall to move it;
-right-click a cell to place the goal.
+baseline.
 
 ## Policy comparison
 

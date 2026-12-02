@@ -193,6 +193,20 @@ fn autopilot_summary_matches_step_count() {
 }
 
 #[test]
+fn manual_placement_preserves_memory_and_sets_heading() {
+    let mut machine = open_machine();
+    machine.set_memory(cell(2, 2), Direction::West);
+    machine.apply(Action::Move(Direction::East));
+    machine.place_mouse(cell(2, 2));
+
+    assert_eq!(machine.position(), cell(2, 2));
+    assert_eq!(machine.heading(), Direction::West);
+    assert_eq!(machine.memory_at(cell(2, 2)), Direction::West);
+    assert_eq!(machine.status(), Status::Running);
+    assert_eq!(machine.run_moves(), 0);
+}
+
+#[test]
 fn random_policy_is_deterministic_and_solves_an_open_maze() {
     let mut first = open_machine();
     let mut second = open_machine();
