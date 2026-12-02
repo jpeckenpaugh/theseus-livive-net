@@ -4,6 +4,9 @@ Static game-shell over `crates/theseus-wasm`, which wraps the `no_std` Rust core
 in `lib.rs`. The rules live in Rust; the JavaScript draws state and drives the
 screen flow.
 
+For the repository-wide handoff map, start with [`../AGENTS.md`](../AGENTS.md) and
+[`../docs/README.md`](../docs/README.md).
+
 ## Build
 
 Requirements: `wasm32-unknown-unknown` target and `wasm-bindgen-cli` 0.2.129.
@@ -40,9 +43,16 @@ reference extracted from the Bell Labs film:
 /path/to/chtbx-livive-net/.venv/bin/python scripts/build_card_voice.py
 ```
 
+Requirements: the `chtbx-livive-net` virtualenv with `chatterbox-tts`, PyTorch,
+`soundfile`, ffmpeg, and an Apple MPS-capable machine. The script loads the model
+once, chunks the text, extracts the film reference if needed, normalizes,
+encodes MP3, and updates `web/data/library.json` after every clip. A full render
+is a long offline job (the current 28 clips total about 16 minutes and 8 MB).
+
 This writes `web/library/audio/quotes/<card-id>.mp3` and adds a `voice` object
 to each card in `web/data/library.json`. The static site only plays the
-pre-rendered clips; it does not run the model in the browser.
+pre-rendered clips; it does not run the model in the browser and has no backend
+TTS.
 
 ## Deploy
 
@@ -123,8 +133,19 @@ BOOT → TITLE/ATTRACT → WATCH or PLAY setup → RUN → PAUSE → RESULTS
 | `data/documents.json` | document metadata, TOCs, download paths, sizes |
 | `library/docs/` | generated HTML, Markdown, and reading PDFs |
 | `library/downloads/` | original archival PDF scans |
+| `library/*.jpg` | card visuals: scans, diagrams, film frames, screenshots |
 | `library/audio/quotes/` | pre-rendered synthetic card voice clips |
 | `audio.js` | WebAudio SFX, bell, optional music beds, persisted prefs |
 | `records.js` | best learned/explore runs, solved mazes, `localStorage` |
 | `input.js` | keyboard and gamepad menu focus |
 | `pkg/` | committed wasm-bindgen output |
+
+## Asset versions and credits
+
+- Card visuals carry `image`, `imageAlt`, and `imageCredit` in
+  `web/data/library.json`; the reader displays the credit under the figure.
+- Source/rights notes live in `docs/sources/SOURCES.md` and
+  `docs/assets-and-provenance.md`.
+- CSS/JS changes require bumping the shared `?v=YYYY-MM-DD.N` query string in
+  `web/index.html` and the imports in `web/app.js`.
+- Keep the synthetic voice badges and “not a recording” note visible.

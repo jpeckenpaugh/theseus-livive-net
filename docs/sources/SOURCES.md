@@ -35,8 +35,13 @@ proofreading against the scans. See the folder README for details.
 
 A synthetic “Shannon reads Shannon” reading of selected 1951 passages is
 available at `web/audio/shannon-1951-synthetic-voice.mp3`; the voice was cloned
-from the 1952 Bell Labs film with Chatterbox. See
-`docs/sources/transcripts/audio/README.md` for provenance and the disclaimer.
+from the 1952 Bell Labs film with Chatterbox.
+
+The library also has 28 pre-rendered card readings under
+`web/library/audio/quotes/`. Each reads the card title, quote, and description
+using the same voice reference and model, with metadata in
+`web/data/library.json`. See `docs/sources/transcripts/audio/README.md` for
+provenance, settings, and the disclaimer.
 
 ## Images (`docs/sources/images/`)
 
@@ -59,11 +64,13 @@ Scans and photographs hosted by Cyberneticzoo, retrieved from Wayback snapshots:
 Additional web-library visuals under `web/library/`:
 
 - `hnf-replica.jpg` — HNF replica photograph, from the HNF museum page above.
+  Credit: Heinz Nixdorf MuseumsForum. Copyright remains with HNF.
 - `betty-shannon-theseus.jpg` — Theseus with its lid open at the MIT Museum.
   Photo by Nickknack00, CC BY 4.0, Wikimedia Commons:
   <https://commons.wikimedia.org/wiki/File:Theseus_(1950),_Betty_and_Claude_Shannon,_MIT_Museum.jpg>
 - `modern-simulators.jpg` — screenshot of the rupello/theseus 3D browser demo:
-  https://rupello.github.io/theseus/
+  https://rupello.github.io/theseus/ . The upstream repository has no stated
+  license; used as a small credited reference image.
 - `rust-wasm.jpg` — screenshot of this demo's title screen.
 - `full-transcript.jpg` — screenshot of the in-app 1951 transcript reader.
 - `strategy-*.jpg` — diagrams redrawn from Shannon's 1951 Macy transcript.
@@ -73,6 +80,9 @@ Additional web-library visuals under `web/library/`:
   1952 Bell Labs film.
 - `popular-science.jpg` — crop from the mirrored Popular Science scan.
 - `synthetic-voice.jpg` — waveform generated from the synthetic voice track.
+
+See `docs/assets-and-provenance.md` for the full asset map, card-level credits,
+and regeneration commands.
 
 ## Other references (not mirrored to disk)
 

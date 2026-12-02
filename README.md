@@ -78,9 +78,9 @@ deep links. Card links open in-app documents with a TOC, anchored sections, and
 Markdown/PDF downloads; original archival scans are available where they exist.
 Cards include a synthetic Shannon reading of the title, quote, and description,
 plus an auto-tour that advances through the collection at a chosen delay. The
-Bell Labs film card opens an in-cabinet YouTube player with chapter jumps. The **Voice** tab plays a
-longer synthetic “Shannon reads Shannon” reconstruction of the 1951 transcript,
-cloned from the Bell Labs film. Records of best learned/explore runs persist in
+Bell Labs film card opens an in-cabinet YouTube player with chapter jumps. The
+**Voice** tab plays a longer synthetic “Shannon reads Shannon” reconstruction of
+the 1951 transcript, cloned from the Bell Labs film. Records of best learned/explore runs persist in
 `localStorage`.
 
 ### Deployment
@@ -111,10 +111,17 @@ baseline over 32 seeds for each historical layout.
 lib.rs                   theseus-sm core (no_std, zero dependencies)
 crates/theseus-wasm/     wasm-bindgen wrapper over the core
 web/                      static browser demo and committed wasm/pkg build
-scripts/                  build-wasm.sh, build_docs.py, serve.sh
+scripts/                  build-wasm.sh, build_docs.py, build_card_voice.py,
+                          render_shannon_voice.py, serve.sh
 tests/                    engine, historical-layout, and proptest suites
 examples/                 demo, compare, random-maze sweep
 docs/
+  README.md              Documentation index and handoff map
+  architecture.md        Rust/WASM/shell/library boundaries and code map
+  assets-and-provenance.md  Visual, document, audio, and credit pipelines
+  ui-shell.md            Screen graph, library stack, focus, motion, versioning
+  verification.md        Static and browser test checklist
+  decisions.md           Decisions that should not be accidentally reversed
   apparatus.md           Under-table mechanism and component arrangement
   references.md          Survey of codebases, demos, replicas, primary sources
   corpus-notes.md        Architecture notes across the GitHub corpus
@@ -157,6 +164,15 @@ the Loombench narration: it clones voices from short reference clips, batch
 renders web audio, and serves the four-voice demo at
 <https://chtbx.livive.net/>.
 
+## Documentation
+
+- [`AGENTS.md`](AGENTS.md) — agent handoff, boundaries, commands, and pre-commit checks.
+- [`docs/README.md`](docs/README.md) — documentation index.
+- [`docs/architecture.md`](docs/architecture.md) — Rust/WASM/shell/library boundaries.
+- [`docs/assets-and-provenance.md`](docs/assets-and-provenance.md) — visual, document, and voice pipelines.
+- [`docs/ui-shell.md`](docs/ui-shell.md) — screen flow, library stack, focus, and motion.
+- [`docs/verification.md`](docs/verification.md) — local verification checklist.
+
 ## Design notes
 
 - **Maze** — two 30-bit masks (horizontal and vertical edges), boundary forced
@@ -176,8 +192,10 @@ renders web audio, and serves the four-voice demo at
   the built-in `RandomPolicy`; `RunSummary` reports steps, moves, bumps, and
   timeouts.
 
-Next steps: add a WASM wrapper and a renderer, then use `apply(Action)` to
-evaluate learned policies against the historical autopilot.
+Current state: the Rust core, WASM wrapper, renderer, library, generated
+documents, card narration, film player, and static Pages deployment are in place.
+The remaining research surface is policy evaluation through `apply(Action)` against
+the historical autopilot.
 
-See `docs/references.md` for the source survey and
-`docs/corpus-notes.md` for the Rust/WASM architecture lineage.
+See `AGENTS.md` for the handoff map, `docs/references.md` for the source survey,
+and `docs/corpus-notes.md` for the Rust/WASM architecture lineage.

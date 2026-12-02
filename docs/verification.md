@@ -1,0 +1,146 @@
+# Verification
+
+Run these before handing off or committing UI/content changes.
+
+## Static checks
+
+```sh
+cd /Users/jarad/git/theseus
+
+node --check web/app.js
+node --check web/library.js
+
+python3 -m json.tool web/data/library.json >/dev/null
+python3 -m json.tool web/data/documents.json >/dev/null
+python3 -m py_compile scripts/build_card_voice.py
+
+git diff --check
+```
+
+Rust changes:
+
+```sh
+cargo test
+cargo run --example demo
+cargo run --example compare
+```
+
+## Local server
+
+```sh
+./scripts/serve.sh
+# http://localhost:8765/
+```
+
+If port 8765 is occupied:
+
+```sh
+lsof -nP -iTCP:8765 -sTCP:LISTEN
+```
+
+## Browser pass
+
+Use a hard refresh after asset-version changes.
+
+### Boot and title
+
+- Boot log completes or skips with Enter.
+- Title shows cabinet, marquee, live attract maze, five menu choices.
+- About opens and returns.
+- Settings toggles persist after reload.
+
+### Watch / Play
+
+- Five level cards show animated maze previews with moving mice.
+- Selecting a card updates the brass frame and `SELECTED` tag.
+- Both autopilot pills work.
+- Start enters the run screen with the selected maze.
+- Leaving setup stops preview animation.
+- Reduced-motion mode shows static previews.
+
+### Run
+
+- Pause/Resume, Restart, Finish run, Results, Library, Settings, title return.
+- X-ray/Top, Historical/Random, CW/CCW, Explore/Goal/Step/Auto controls.
+- No console errors.
+
+### Library collection
+
+- All 28 cards show images; no broken thumbnails.
+- Search/section filters work.
+- Card reader opens with image, credit, title, quote, body, source, tags.
+- Paging, rail, related cards, and deep links work.
+- Every card has a voice clip and a plausible duration.
+- **Hear this card** plays the full title/quote/description clip.
+- **Play all cards** auto-advances after the selected pause and stops on
+  navigation/close.
+- Leaving the library stops playback.
+
+### Film
+
+Route: `#library/film/bell-labs-film`
+
+- Primary Watch action opens the in-cabinet player.
+- Chapter buttons jump to the right timestamps.
+- Escape/back returns to the card.
+- Closing or leaving removes the iframe.
+- YouTube/Archive.org fallbacks open externally.
+
+### Documents
+
+Routes:
+
+```text
+#library/doc/apparatus
+#library/doc/shannon-1951
+#library/doc/shannon-1951/page-9-printed-page-179
+```
+
+- TOC scrolls to anchors.
+- Markdown/PDF/original-scan downloads exist.
+- Back returns to the card when opened from one, otherwise to the library.
+- No console errors.
+
+### Visual checks
+
+- Library card images and the new diagrams fit without clipping.
+- Image credits are readable under figures.
+- Level select still reads as a game level select, not a form.
+- Mobile/narrow viewport: level cards wrap, library remains usable, reader
+  actions remain reachable.
+- Reduced motion: no attract/preview animation or citation pulse.
+
+## Data consistency checks
+
+```sh
+python3 - <<'PY'
+import json, os, subprocess
+d = json.load(open('web/data/library.json'))
+missing = []
+for c in d['cards']:
+    if not c.get('image') or not os.path.exists('web/' + c['image']):
+        missing.append((c['id'], 'image'))
+    v = c.get('voice')
+    if not v or not os.path.exists('web/' + v['audio']):
+        missing.append((c['id'], 'voice'))
+    else:
+        dur = float(subprocess.check_output([
+            'ffprobe', '-v', 'error', '-show_entries', 'format=duration',
+            '-of', 'default=nk=1:nw=1', 'web/' + v['audio']
+        ]).strip())
+        if abs(dur - v['duration']) > 0.2:
+            missing.append((c['id'], 'duration'))
+print('problems:', missing)
+PY
+```
+
+Expected: no missing images/audio and no duration mismatches.
+
+## Deployment
+
+Push to `main`; `.github/workflows/pages.yml` uploads `web/`.
+
+Public site: <https://theseus.livive.net/>
+
+If GitHub Pages appears stale, verify the workflow completed and do a hard
+refresh. Data requests use `cache: "no-cache"`; shell files use the asset version.
