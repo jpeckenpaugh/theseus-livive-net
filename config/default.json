@@ -1,0 +1,11 @@
+{
+  "server": {
+    "port": 8765
+  },
+  "simulation": {
+    "defaultMaze": "video1",
+    "turn": "clockwise",
+    "goalTimeout": 24,
+    "initialMemory": "east"
+  }
+}
